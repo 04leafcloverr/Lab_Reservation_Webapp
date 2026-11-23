@@ -1,0 +1,113 @@
+{{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
+
+<div class="header">
+    <div class="header-left">
+        <a href="/adminMainmenu" class="logo">
+            <div class="logo-image">
+                <img src="/images/logo.png" alt="QuickLab Logo">
+            </div>
+        </a>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+        <a href="/adminProfile" class="profile-link" title="Profile">
+            <div class="profile-icon">{{sessionUser.initials}}</div>
+        </a>
+        <a href="/logout" style="color:white;text-decoration:none;font-weight:bold;">Log Out</a>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="labs-section">
+        <div class="labs-grid">
+            <a href="/adminLab1" class="lab-card">
+                <div class="lab-image">
+                    <div class="computer-setup">
+                        <div class="tower"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <div class="keyboard"></div>
+                </div>
+                <div class="lab-title">Lab 1</div>
+            </a>
+            <a href="/adminLab2" class="lab-card">
+                <div class="lab-image">
+                    <div class="computer-setup">
+                        <div class="tower"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <div class="keyboard"></div>
+                </div>
+                <div class="lab-title">Lab 2</div>
+            </a>
+            <a href="/adminLab3" class="lab-card">
+                <div class="lab-image">
+                    <div class="computer-setup">
+                        <div class="tower"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <div class="keyboard"></div>
+                </div>
+                <div class="lab-title">Lab 3</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="date-widget">
+            <div class="date-label">The date today is</div>
+            <div class="date-display" id="dateDisplay"></div>
+        </div>
+
+        <div class="stats-widget">
+            <div class="stats-title">Today's Stats</div>
+            <div class="stats-list">
+                <div class="stat-item">
+                    <div class="stat-label">Total Reservations Today</div>
+                    <div class="stat-value" id="totalReservations">—</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Lab 1 Occupied</div>
+                    <div class="stat-value" id="lab1Occupied">—</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Lab 2 Occupied</div>
+                    <div class="stat-value" id="lab2Occupied">—</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Lab 3 Occupied</div>
+                    <div class="stat-value" id="lab3Occupied">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/adminMainmenu.css">
+<link rel="stylesheet" href="/css/darkmode.css">
+<script>
+    {{#if sessionUser.darkMode}}document.body.classList.add('dark-mode');{{/if}}
+
+    function updateDate() {
+        const t = new Date();
+        document.getElementById('dateDisplay').textContent = `${t.getMonth()+1}/${t.getDate()}/${t.getFullYear()}`;
+    }
+
+    async function updateStats() {
+        const today = new Date().toISOString().split('T')[0];
+        try {
+            const [r1, r2, r3] = await Promise.all([
+                fetch(`/api/reservations?labNumber=1&date=${today}`).then(r=>r.json()),
+                fetch(`/api/reservations?labNumber=2&date=${today}`).then(r=>r.json()),
+                fetch(`/api/reservations?labNumber=3&date=${today}`).then(r=>r.json())
+            ]);
+            document.getElementById('totalReservations').textContent = r1.length + r2.length + r3.length;
+            document.getElementById('lab1Occupied').textContent = `${new Set(r1.map(r=>r.seatNumber)).size}/12`;
+            document.getElementById('lab2Occupied').textContent = `${new Set(r2.map(r=>r.seatNumber)).size}/12`;
+            document.getElementById('lab3Occupied').textContent = `${new Set(r3.map(r=>r.seatNumber)).size}/12`;
+        } catch(e) { console.error(e); }
+    }
+
+    updateDate();
+    updateStats();
+    setInterval(updateStats, 30000);
+</script>

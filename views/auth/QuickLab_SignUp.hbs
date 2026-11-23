@@ -1,0 +1,57 @@
+<div class="header">
+    <div class="header-left">
+        <div class="logo">
+            <div class="logo-image">
+                <img src="/images/logo.png" alt="QuickLab Logo">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="main-container">
+    <h1 class="title">Sign Up!</h1>
+
+    {{#if error}}
+    <div style="color: #d32f2f; background: #ffebee; padding: 12px 20px; border-radius: 10px; margin-bottom: 16px; font-size: 15px;">
+        {{error}}
+    </div>
+    {{/if}}
+
+    <form action="/signup" method="POST">
+        <div class="input-group">
+            <input type="text" name="idNumber" placeholder="ID Number" required>
+        </div>
+        <div class="input-group">
+            <input type="text" name="firstName" placeholder="First Name" required>
+        </div>
+        <div class="input-group">
+            <input type="text" name="middleName" placeholder="Middle Name (optional)">
+        </div>
+        <div class="input-group">
+            <input type="text" name="lastName" placeholder="Last Name" required>
+        </div>
+        <div class="input-group">
+            <input type="email" name="email" placeholder="DLSU Gmail" required>
+        </div>
+        <div class="input-group">
+            <input type="text" name="college" placeholder="College" required>
+        </div>
+        <div class="input-group">
+            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required>
+        </div>
+        <div class="input-group">
+            <input type="password" name="password" placeholder="Password" required>
+        </div>
+        <div class="input-group">
+            <input type="password" name="confirmPassword" placeholder="Confirm Password" required>
+        </div>
+
+        <button class="signup-btn" type="submit">Sign Up</button>
+    </form>
+
+    <div class="login-text">
+        Already have an account? <a href="/login">Log in</a>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/signup.css">

@@ -1,0 +1,200 @@
+{{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
+
+<div class="header">
+    <div class="header-left">
+        <a href="/mainmenu" class="logo">
+            <div class="logo-image">
+                <img src="/images/logo.png" alt="QuickLab Logo">
+            </div>
+        </a>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search users...">
+            <div class="search-results" id="searchResults"></div>
+        </div>
+    </div>
+
+    <a href="/profile" class="profile-link">
+        <div class="profile-icon" id="headerInitial">{{sessionUser.initials}}</div>
+    </a>
+</div>
+
+<div class="main-container">
+    <div class="labs-section">
+        <div class="labs-grid">
+            <a href="/lab1" class="lab-card">
+                <div class="lab-image">
+                    <div class="computer-setup">
+                        <div class="tower"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <div class="keyboard"></div>
+                </div>
+                <div class="lab-title">Lab 1</div>
+            </a>
+
+            <a href="/lab2" class="lab-card">
+                <div class="lab-image">
+                    <div class="computer-setup">
+                        <div class="tower"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <div class="keyboard"></div>
+                </div>
+                <div class="lab-title">Lab 2</div>
+            </a>
+
+            <a href="/lab3" class="lab-card">
+                <div class="lab-image">
+                    <div class="computer-setup">
+                        <div class="tower"></div>
+                        <div class="monitor"></div>
+                    </div>
+                    <div class="keyboard"></div>
+                </div>
+                <div class="lab-title">Lab 3</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="date-widget">
+            <div class="date-label">The date today is</div>
+            <div class="date-display" id="dateDisplay"></div>
+        </div>
+
+        <div class="reservations-widget">
+            <div class="reservations-title">My Reservations</div>
+            <div class="reservations-list" id="reservationsList">
+                <div class="no-reservations">Loading...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="userProfileModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeUserModal()">&times;</span>
+        <div class="modal-profile-header">
+            <div class="modal-profile-avatar" id="modalAvatar">??</div>
+            <div class="modal-profile-name">
+                <h2 id="modalName"></h2>
+                <div class="modal-profile-email" id="modalEmail"></div>
+            </div>
+        </div>
+        <div class="modal-details-section">
+            <div class="modal-detail-item">
+                <div class="modal-detail-icon">🏛️</div>
+                <div>
+                    <div class="modal-detail-label">College</div>
+                    <div class="modal-detail-value" id="modalCollege"></div>
+                </div>
+            </div>
+            <div class="modal-detail-item">
+                <div class="modal-detail-icon">📚</div>
+                <div>
+                    <div class="modal-detail-label">Course</div>
+                    <div class="modal-detail-value" id="modalCourse"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/mainmenu.css">
+<link rel="stylesheet" href="/css/darkmode.css">
+<script>
+    // Apply dark mode
+    {{#if sessionUser.darkMode}}document.body.classList.add('dark-mode');{{/if}}
+
+    const TIME_SLOTS = ['07:00','07:30','08:00','08:30','09:00','09:30','10:00','10:30',
+                        '11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00'];
+
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    const modal = document.getElementById('userProfileModal');
+
+    searchInput.addEventListener('input', async function(e) {
+        const q = e.target.value.trim();
+        if (q.length < 2) { searchResults.style.display='none'; return; }
+        try {
+            const res = await fetch(`/search-users?q=${encodeURIComponent(q)}`);
+            const users = await res.json();
+            displaySearchResults(users);
+        } catch(err) { console.error(err); }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !searchResults.contains(e.target))
+            searchResults.style.display = 'none';
+    });
+
+    function displaySearchResults(users) {
+        if (!users.length) {
+            searchResults.innerHTML = '<div class="search-result-item" style="color:#999;">No users found</div>';
+            searchResults.style.display = 'block'; return;
+        }
+        searchResults.innerHTML = users.map(u =>
+            `<div class="search-result-item" data-user-id="${u._id}">
+                <div class="result-name">${u.name}</div>
+                <div class="result-email">${u.email}</div>
+            </div>`
+        ).join('');
+        searchResults.style.display = 'block';
+    }
+
+    searchResults.addEventListener('click', async function(e) {
+        const item = e.target.closest('.search-result-item');
+        if (!item || !item.dataset.userId) return;
+        try {
+            const res = await fetch(`/user/${item.dataset.userId}`);
+            const user = await res.json();
+            document.getElementById('modalAvatar').textContent = user.initials;
+            document.getElementById('modalName').textContent = user.name;
+            document.getElementById('modalEmail').innerHTML = `📧 ${user.email}`;
+            document.getElementById('modalCollege').textContent = user.college;
+            document.getElementById('modalCourse').textContent = user.course;
+            modal.style.display = 'block';
+            searchResults.style.display = 'none';
+            searchInput.value = '';
+        } catch(err) { console.error(err); }
+    });
+
+    function closeUserModal() { modal.style.display = 'none'; }
+    window.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { modal.style.display='none'; searchResults.style.display='none'; } });
+
+    function updateDate() {
+        const t = new Date();
+        document.getElementById('dateDisplay').textContent = `${t.getMonth()+1}/${t.getDate()}/${t.getFullYear()}`;
+    }
+
+    function formatTime(t) {
+        const [h,m] = t.split(':'); const hr = parseInt(h);
+        return `${hr>12?hr-12:(hr===0?12:hr)}:${m} ${hr>=12?'PM':'AM'}`;
+    }
+
+    async function loadReservations() {
+        try {
+            const res = await fetch('/api/reservations/mine');
+            const reservations = await res.json();
+            const list = document.getElementById('reservationsList');
+            if (!reservations.length) {
+                list.innerHTML = '<div class="no-reservations">No reservations yet.<br>Go to a lab to reserve a seat!</div>';
+                return;
+            }
+            reservations.sort((a,b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+            list.innerHTML = reservations.map(r => `
+                <div class="reservation-item">
+                    <strong>Lab ${r.labNumber} — Seat ${r.seatLabel}</strong><br>
+                    ${r.date} | ${formatTime(r.startTime)} – ${formatTime(r.endTime)}
+                    ${r.isAnonymous ? '<span style="color:#888;font-size:11px;"> (anon)</span>' : ''}
+                </div>`
+            ).join('');
+        } catch(err) { console.error(err); }
+    }
+
+    updateDate();
+    loadReservations();
+    setInterval(loadReservations, 30000);
+</script>

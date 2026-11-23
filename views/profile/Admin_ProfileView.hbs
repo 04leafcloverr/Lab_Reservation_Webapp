@@ -1,0 +1,121 @@
+{{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
+
+<div class="header">
+    <div class="header-left">
+        <a href="/adminMainmenu" class="logo">
+            <div class="logo-image">
+                <img src="/images/logo.png" alt="QuickLab">
+            </div>
+        </a>
+    </div>
+    <a href="/adminProfile" class="profile-link">
+        <div class="profile-icon">{{initials}}</div>
+    </a>
+</div>
+
+<div class="main-container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-avatar" id="avatarBig">
+                <div id="avatarContent">{{initials}}</div>
+            </div>
+            <div class="profile-name">
+                <h1>{{fullName}}</h1>
+                <div class="profile-email">📧 {{user.email}}</div>
+                <div style="font-size:13px;color:#888;margin-top:4px;">ID: {{user.idNumber}}</div>
+            </div>
+        </div>
+
+        <div id="normalView">
+            <div class="details-section">
+                <div class="detail-item">
+                    <div class="detail-icon">ID</div>
+                    <div>
+                        <div class="detail-label">ID Number</div>
+                        <div class="detail-value">{{user.idNumber}}</div>
+                    </div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-icon">🔧</div>
+                    <div>
+                        <div class="detail-label">Role</div>
+                        <div class="detail-value">Lab Technician / Administrator</div>
+                    </div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-icon">📝</div>
+                    <div>
+                        <div class="detail-label">Description</div>
+                        <div class="detail-value">{{#if user.description}}{{user.description}}{{else}}No description.{{/if}}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="editView" style="display:none;">
+            <div class="edit-panel">
+                <h3 style="margin-bottom:20px;">Edit Profile</h3>
+                <div class="edit-field">
+                    <label>Description</label>
+                    <textarea id="editDescription">{{user.description}}</textarea>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button class="btn btn-cancel-outline" id="cancelEdit">Cancel</button>
+                    <button class="btn btn-save" id="saveEdit">Save Changes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <label class="dark-mode-toggle" id="darkModeLabel">
+            <input type="checkbox" id="darkModeCheckbox" {{#if user.darkMode}}checked{{/if}}>
+            <span>🌙 Dark Mode</span>
+        </label>
+
+        <div class="action-buttons" id="actionButtons">
+            <button class="btn btn-edit" id="editBtn">✎ Edit Details</button>
+        </div>
+
+        <div class="footer-links">
+            <a href="/adminMainmenu">← Back to Labs</a>
+            <a href="/logout">Log Out</a>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/profile.css">
+<link rel="stylesheet" href="/css/darkmode.css">
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    {{#if user.darkMode}}document.body.classList.add('dark-mode');{{/if}}
+
+    document.getElementById("editBtn").addEventListener("click", () => {
+        document.getElementById("normalView").style.display = "none";
+        document.getElementById("editView").style.display = "block";
+        document.getElementById("actionButtons").style.display = "none";
+    });
+    document.getElementById("cancelEdit").addEventListener("click", () => {
+        document.getElementById("editView").style.display = "none";
+        document.getElementById("normalView").style.display = "block";
+        document.getElementById("actionButtons").style.display = "flex";
+    });
+    document.getElementById("saveEdit").addEventListener("click", async () => {
+        const description = document.getElementById("editDescription").value.trim();
+        const res = await fetch("/profile/update", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ courseCode: "ADMIN", description })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById("editView").style.display = "none";
+            document.getElementById("normalView").style.display = "block";
+            document.getElementById("actionButtons").style.display = "flex";
+        }
+    });
+    document.getElementById("darkModeCheckbox").addEventListener("change", async () => {
+        const res = await fetch("/profile/toggleDarkMode", { method: "POST" });
+        const data = await res.json();
+        if (data.success) document.body.classList.toggle("dark-mode", data.darkMode);
+    });
+});
+</script>

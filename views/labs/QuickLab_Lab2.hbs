@@ -1,0 +1,310 @@
+<div class="header">
+    <div class="header-left">
+        <a href="/mainmenu" class="logo">
+            <div class="logo-image">
+                <img src="/images/logo.png" alt="QuickLab Logo">
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="filter-section">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>Date:</label>
+                <input type="date" id="filterDate">
+            </div>
+            <div class="filter-group">
+                <label>Time Range:</label>
+                <select id="filterStartTime">
+                    <option value="07:00">7:00 AM</option><option value="08:00">8:00 AM</option>
+                    <option value="09:00">9:00 AM</option><option value="10:00">10:00 AM</option>
+                    <option value="11:00">11:00 AM</option><option value="12:00">12:00 PM</option>
+                    <option value="13:00">1:00 PM</option><option value="14:00">2:00 PM</option>
+                    <option value="15:00">3:00 PM</option>
+                </select>
+                <span>to</span>
+                <select id="filterEndTime">
+                    <option value="09:00">9:00 AM</option><option value="10:00">10:00 AM</option>
+                    <option value="11:00">11:00 AM</option><option value="12:00">12:00 PM</option>
+                    <option value="13:00">1:00 PM</option><option value="14:00">2:00 PM</option>
+                    <option value="15:00">3:00 PM</option><option value="16:00">4:00 PM</option>
+                </select>
+            </div>
+            <button class="btn-filter" onclick="applyFilter()">Filter Available Seats</button>
+        </div>
+    </div>
+
+    <div class="content-section">
+        <div class="left-panel">
+            <div class="time-date-selector">
+                <h3>TIME SLOT:</h3>
+                <div class="selector-group">
+                    <label>Start Time:</label>
+                    <select id="startTime" onchange="updateAvailability()">
+                        <option value="07:00">7:00 AM</option><option value="07:30">7:30 AM</option>
+                        <option value="08:00">8:00 AM</option><option value="08:30">8:30 AM</option>
+                        <option value="09:00">9:00 AM</option><option value="09:30">9:30 AM</option>
+                        <option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option>
+                        <option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option>
+                        <option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option>
+                        <option value="13:00">1:00 PM</option><option value="13:30">1:30 PM</option>
+                        <option value="14:00">2:00 PM</option><option value="14:30">2:30 PM</option>
+                        <option value="15:00">3:00 PM</option>
+                    </select>
+                </div>
+                <div class="selector-group">
+                    <label>Duration (slots):</label>
+                    <select id="duration" onchange="updateAvailability()">
+                        <option value="1">30 minutes (1 slot)</option><option value="2">1 hour (2 slots)</option>
+                        <option value="3">1.5 hours (3 slots)</option><option value="4">2 hours (4 slots)</option>
+                        <option value="5">2.5 hours (5 slots)</option><option value="6">3 hours (6 slots)</option>
+                        <option value="7">3.5 hours (7 slots)</option><option value="8">4 hours (8 slots)</option>
+                        <option value="9">4.5 hours (9 slots)</option>
+                    </select>
+                </div>
+                <h3 style="margin-top:20px;">DATE:</h3>
+                <div class="selector-group">
+                    <label>Select Date:</label>
+                    <input type="date" id="reservationDate" onchange="onDateChange()">
+                </div>
+                <div class="checkbox-group">
+                    <label>
+                        <input type="checkbox" id="anonymousCheckbox">
+                        Reserve anonymously
+                    </label>
+                </div>
+            </div>
+
+            <div class="reservation-info">
+                <h3>My Reservations</h3>
+                <div class="selected-seats" id="selectedSeatsInfo">
+                    <p style="text-align:center; color:#999; padding:20px;">No reservations</p>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-confirm" id="confirmBtn" onclick="confirmReservation()" disabled>Confirm</button>
+                    <button class="btn-cancel" id="cancelBtn" onclick="cancelSelection()" disabled>Clear</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="lab-map">
+                <div class="lab-title">Laboratory 2 - Seat Map</div>
+                <div class="seats-grid" id="seatsGrid"></div>
+                <div class="tables-section">
+                    <div class="table">Table</div>
+                    <div class="table">Table</div>
+                </div>
+            </div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-icon"><img src="/images/seat-empty-removebg-preview.png" alt="Available"></div>
+                    <span class="legend-text">Available</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon"><img src="/images/seat-occupied-removebg-preview.png" alt="Occupied"></div>
+                    <span class="legend-text">Occupied</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon"><img src="/images/seat-selected-removebg-preview.png" alt="Selected"></div>
+                    <span class="legend-text">Selected</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-section">
+        <h2 class="chart-title">Seat Reservation Chart</h2>
+        <div class="chart-container">
+            <table id="reservationChart">
+                <thead>
+                    <tr>
+                        <th>Seat</th>
+                        <th>7:00</th><th>7:30</th><th>8:00</th><th>8:30</th>
+                        <th>9:00</th><th>9:30</th><th>10:00</th><th>10:30</th>
+                        <th>11:00</th><th>11:30</th><th>12:00</th><th>12:30</th>
+                        <th>1:00</th><th>1:30</th><th>2:00</th><th>2:30</th>
+                        <th>3:00</th>
+                    </tr>
+                </thead>
+                <tbody id="chartBody"></tbody>
+            </table>
+        </div>
+        <div class="chart-legend">
+            <div class="chart-legend-item"><div class="chart-legend-box" style="background:white;border:1px solid #ddd;"></div><span>Available</span></div>
+            <div class="chart-legend-item"><div class="chart-legend-box" style="background:#5f5f5f;"></div><span>Reserved</span></div>
+            <div class="chart-legend-item"><div class="chart-legend-box" style="background:#00ff00;"></div><span>Your Selection</span></div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/lab2.css">
+<script>
+const LAB_NUMBER  = 2;
+const TOTAL_SEATS = 12;
+const TIME_SLOTS  = ["07:00","07:30","08:00","08:30","09:00","09:30","10:00","10:30",
+                     "11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00"];
+
+function getSeatLabel(n) { return `B${String(n).padStart(2,"0")}`; }
+function formatTime(t) {
+    const [h,m] = t.split(":");
+    const hr = parseInt(h);
+    return `${hr>12?hr-12:(hr===0?12:hr)}:${m} ${hr>=12?"PM":"AM"}`;
+}
+
+let allReservations=[],myReservations=[],maintenanceSeats=[],selectedSeats=new Set();
+
+async function loadData() {
+    const date=document.getElementById("reservationDate").value;
+    if(!date)return;
+    const[a,b,c]=await Promise.all([
+        fetch(`/api/reservations?labNumber=${LAB_NUMBER}&date=${date}`).then(r=>r.json()),
+        fetch(`/api/reservations/mine`).then(r=>r.json()),
+        fetch(`/api/maintenance?labNumber=${LAB_NUMBER}`).then(r=>r.json())
+    ]);
+    allReservations=a; myReservations=b.filter(r=>r.labNumber===LAB_NUMBER); maintenanceSeats=c;
+}
+
+document.addEventListener("DOMContentLoaded",async()=>{
+    const today=new Date().toISOString().split("T")[0];
+    document.getElementById("reservationDate").value=today;
+    document.getElementById("filterDate").value=today;
+    document.getElementById("reservationDate").min=today;
+    document.getElementById("reservationDate").max=new Date(Date.now()+7*86400000).toISOString().split("T")[0];
+    await loadData(); generateSeats(); generateChart(); updateReservationInfo(); updateAvailability();
+});
+
+async function onDateChange(){selectedSeats.clear();await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();}
+
+function generateSeats(){
+    const grid=document.getElementById("seatsGrid");grid.innerHTML="";
+    for(let col=0;col<4;col++){
+        const column=document.createElement("div");column.className="seat-column";
+        for(let row=0;row<3;row++){
+            const sn=col*3+row+1;const seat=document.createElement("div");
+            seat.className="seat";seat.id=`seat-${sn}`;seat.onclick=()=>toggleSeat(sn);
+            seat.innerHTML=`<div class="seat-icon"><img src="/images/seat-empty-removebg-preview.png" id="seat-icon-${sn}"><div class="seat-tooltip" id="seat-tooltip-${sn}"></div></div><div class="seat-label">${getSeatLabel(sn)}</div>`;
+            column.appendChild(seat);
+        }
+        grid.appendChild(column);
+    }
+}
+
+function findReservationForSlot(sn,t){for(const r of allReservations){if(r.seatNumber!==sn)continue;const si=TIME_SLOTS.indexOf(r.startTime);if(TIME_SLOTS.indexOf(t)>=si&&TIME_SLOTS.indexOf(t)<si+r.duration)return r;}return null;}
+function isSeatAvailable(sn,st,dur){if(maintenanceSeats.includes(sn))return false;const si=TIME_SLOTS.indexOf(st);if(si+dur>TIME_SLOTS.length)return false;for(let i=0;i<dur;i++)if(findReservationForSlot(sn,TIME_SLOTS[si+i]))return false;return true;}
+
+function toggleSeat(sn){
+    if(selectedSeats.has(sn)){selectedSeats.delete(sn);}
+    else{
+        if(selectedSeats.size>=5){showNotification("Max 5 seats.","error");return;}
+        const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value);
+        if(!isSeatAvailable(sn,st,dur)){showNotification("Seat not available.","error");return;}
+        selectedSeats.add(sn);
+    }
+    updateSeatDisplay(sn);updateReservationInfo();updateChartDisplay();updateButtons();
+}
+
+function updateSeatDisplay(sn){
+    const icon=document.getElementById(`seat-icon-${sn}`),el=document.getElementById(`seat-${sn}`),tip=document.getElementById(`seat-tooltip-${sn}`);
+    if(maintenanceSeats.includes(sn)){icon.src="/images/seat-occupied-removebg-preview.png";el.classList.add("disabled");tip.textContent="Under Maintenance";return;}
+    if(selectedSeats.has(sn)){icon.src="/images/seat-selected-removebg-preview.png";el.classList.remove("disabled");tip.textContent="Selected";return;}
+    const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value),res=findReservationForSlot(sn,st);
+    if(res){icon.src="/images/seat-occupied-removebg-preview.png";el.classList.add("disabled");tip.innerHTML=`<strong>${res.displayName}</strong><br>${formatTime(res.startTime)}-${formatTime(res.endTime)}`;}
+    else if(!isSeatAvailable(sn,st,dur)){icon.src="/images/seat-occupied-removebg-preview.png";el.classList.add("disabled");tip.textContent="Occupied";}
+    else{icon.src="/images/seat-empty-removebg-preview.png";el.classList.remove("disabled");tip.textContent="";}
+}
+
+function updateAvailability(){for(let s=1;s<=TOTAL_SEATS;s++)updateSeatDisplay(s);updateChartDisplay();updateButtons();}
+
+function generateChart(){
+    const body=document.getElementById("chartBody");body.innerHTML="";
+    for(let s=1;s<=TOTAL_SEATS;s++){
+        const row=document.createElement("tr");row.innerHTML=`<td class="seat-label-cell">${getSeatLabel(s)}</td>`;
+        TIME_SLOTS.forEach(t=>{
+            const cell=document.createElement("td");cell.className="time-slot";cell.dataset.seat=s;cell.dataset.time=t;
+            if(findReservationForSlot(s,t))cell.classList.add("slot-reserved");
+            else cell.addEventListener("click",()=>{document.getElementById("startTime").value=t;if(!selectedSeats.has(s))toggleSeat(s);updateChartDisplay();});
+            row.appendChild(cell);
+        });
+        body.appendChild(row);
+    }
+}
+
+function updateChartDisplay(){
+    const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value),si=TIME_SLOTS.indexOf(st);
+    document.querySelectorAll(".time-slot:not(.slot-reserved)").forEach(c=>c.classList.remove("slot-selected"));
+    selectedSeats.forEach(s=>{for(let i=0;i<dur;i++){const t=TIME_SLOTS[si+i];if(t){const c=document.querySelector(`[data-seat="${s}"][data-time="${t}"]`);if(c&&!c.classList.contains("slot-reserved"))c.classList.add("slot-selected");}}});
+}
+
+function updateButtons(){document.getElementById("confirmBtn").disabled=selectedSeats.size===0;document.getElementById("cancelBtn").disabled=selectedSeats.size===0;}
+
+function updateReservationInfo(){
+    const div=document.getElementById("selectedSeatsInfo"),st=document.getElementById("startTime").value,
+          dur=parseInt(document.getElementById("duration").value),date=document.getElementById("reservationDate").value;
+    let html="";
+    if(myReservations.length){
+        html+=`<div style="margin-bottom:12px;"><strong style="color:#2d8f45;">Confirmed Reservations:</strong></div>`;
+        myReservations.forEach(r=>{
+            const now=new Date(),resTime=new Date(`${r.date}T${r.startTime}:00`),diffMins=(resTime-now)/60000,nearExpiry=diffMins<=10&&diffMins>0;
+            html+=`<div class="reservation-item"><div class="reservation-item-header"><span class="reservation-item-seat">${r.seatLabel}</span><div style="display:flex;gap:5px;">${!nearExpiry?`<button class="btn-extend" onclick="extendReservation('${r._id}',${r.duration})">Extend</button><button class="btn-shorten" onclick="shortenReservation('${r._id}',${r.duration})">Shorten</button>`:""}<button class="btn-cancel-single" onclick="cancelReservation('${r._id}')">Cancel</button></div></div><div class="reservation-item-details">${r.date} | ${formatTime(r.startTime)} - ${formatTime(r.endTime)} (${r.duration*30} min)${nearExpiry?'<br><span style="color:#f57c00;font-weight:bold;">Less than 10 min - cancel only</span>':""}</div></div>`;
+        });
+    }
+    if(selectedSeats.size){
+        const si=TIME_SLOTS.indexOf(st),et=TIME_SLOTS[Math.min(si+dur-1,TIME_SLOTS.length-1)];
+        html+=`<div style="margin-top:12px;margin-bottom:8px;"><strong style="color:#ff9800;">Current Selection:</strong></div>`;
+        Array.from(selectedSeats).sort((a,b)=>a-b).forEach(sn=>{html+=`<div class="reservation-item" style="border-left-color:#ff9800;background:#fff8e1;"><div class="reservation-item-header"><span class="reservation-item-seat" style="color:#f57c00;">${getSeatLabel(sn)}</span></div><div class="reservation-item-details">${date} | ${formatTime(st)} - ${formatTime(et)} (${dur*30} min)</div></div>`;});
+    }
+    if(!html)html=`<p style="text-align:center;color:#999;padding:20px;">No reservations</p>`;
+    div.innerHTML=html;
+}
+
+async function confirmReservation(){
+    if(!selectedSeats.size)return;
+    const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value),
+          date=document.getElementById("reservationDate").value,anon=document.getElementById("anonymousCheckbox").checked;
+    let ok=true;
+    for(const sn of selectedSeats){
+        const res=await fetch("/api/reservations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({labNumber:LAB_NUMBER,seatNumber:sn,date,startTime:st,duration:dur,isAnonymous:anon})});
+        if(!res.ok){const d=await res.json();showNotification(`${getSeatLabel(sn)}: ${d.error}`,"error");ok=false;}
+    }
+    if(ok)showNotification("Reservation confirmed!","success");
+    selectedSeats.clear();await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();
+}
+
+async function extendReservation(id,cur){
+    const nd=cur+1;if(nd>9){showNotification("Maximum duration.","error");return;}
+    const res=await fetch(`/api/reservations/${id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({newDuration:nd})});
+    const d=await res.json();if(d.success){showNotification("Extended.","success");await onDateChange();}else showNotification(d.error,"error");
+}
+
+async function shortenReservation(id,cur){
+    const nd=cur-1;if(nd<1){showNotification("Minimum duration.","error");return;}
+    const res=await fetch(`/api/reservations/${id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({newDuration:nd})});
+    const d=await res.json();if(d.success){showNotification("Shortened.","success");await onDateChange();}else showNotification(d.error,"error");
+}
+
+async function cancelReservation(id){
+    if(!confirm("Cancel this reservation?"))return;
+    const res=await fetch(`/api/reservations/${id}`,{method:"DELETE"});
+    const d=await res.json();if(d.success){showNotification("Cancelled.","info");await onDateChange();}else showNotification(d.error,"error");
+}
+
+function cancelSelection(){selectedSeats.clear();updateReservationInfo();updateAvailability();}
+
+function applyFilter(){
+    const fd=document.getElementById("filterDate").value,fst=document.getElementById("filterStartTime").value,fet=document.getElementById("filterEndTime").value;
+    if(!fd){showNotification("Select a date.","error");return;}
+    const si=TIME_SLOTS.indexOf(fst),ei=TIME_SLOTS.indexOf(fet);
+    if(si>=ei){showNotification("End must be after start.","error");return;}
+    const avail=[];
+    for(let s=1;s<=TOTAL_SEATS;s++){if(maintenanceSeats.includes(s))continue;let ok=true;for(let i=si;i<ei;i++)if(findReservationForSlot(s,TIME_SLOTS[i])){ok=false;break;}if(ok)avail.push(getSeatLabel(s));}
+    if(!avail.length)showNotification("No seats available.","info");else showNotification(`Available: ${avail.join(", ")}`,"success");
+}
+
+function showNotification(msg,type="info"){
+    const n=document.createElement("div");n.className=`notification ${type}`;n.style.whiteSpace="pre-line";n.textContent=msg;
+    document.body.appendChild(n);setTimeout(()=>{n.style.animation="slideOut 0.3s ease-out";setTimeout(()=>document.body.removeChild(n),300);},4000);
+}
+</script>
