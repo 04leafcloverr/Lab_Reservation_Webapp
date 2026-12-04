@@ -19,26 +19,27 @@
 
     <form action="/signup" method="POST">
         <div class="input-group">
-            <input type="text" name="idNumber" placeholder="ID Number" required>
+            <input type="text" name="idNumber" placeholder="ID Number" required value="{{oldData.idNumber}}">
         </div>
         <div class="input-group">
-            <input type="text" name="firstName" placeholder="First Name" required>
+            <input type="text" name="firstName" placeholder="First Name" required value="{{oldData.firstName}}">
         </div>
         <div class="input-group">
-            <input type="text" name="middleName" placeholder="Middle Name (optional)">
+            <input type="text" name="middleName" placeholder="Middle Name (optional)" value="{{oldData.middleName}}">
         </div>
         <div class="input-group">
-            <input type="text" name="lastName" placeholder="Last Name" required>
+            <input type="text" name="lastName" placeholder="Last Name" required value="{{oldData.lastName}}">
         </div>
         <div class="input-group">
-            <input type="email" name="email" placeholder="DLSU Gmail" required>
+            <input type="email" name="email" placeholder="DLSU Gmail" required value="{{oldData.email}}">
         </div>
         <div class="input-group">
-            <input type="text" name="college" placeholder="College" required>
+            <input type="text" name="college" placeholder="College" required value="{{oldData.college}}">
         </div>
         <div class="input-group">
-            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required>
+            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required value="{{oldData.courseCode}}">
         </div>
+
         <div class="input-group">
             <input type="password" name="password" placeholder="Password" required>
         </div>

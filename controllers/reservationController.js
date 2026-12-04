@@ -2,6 +2,7 @@ const Reservation = require("../models/Reservation");
 const Lab = require("../models/Lab");
 const User = require("../models/User");
 const { sendConfirmationEmail } = require("../utils/emailService");
+const logActivity = require("../utils/auditLogger"); // for auditing
 
 const TIME_SLOTS = [
     "07:00","07:30","08:00","08:30","09:00","09:30",
@@ -77,14 +78,38 @@ exports.createReservation = async (req, res) => {
         if (!req.session.user) return res.status(401).json({ error: "Not logged in" });
 
         const { labNumber, seatNumber, date, startTime, duration, isAnonymous } = req.body;
+
+        // --- 2.3.1 Data Validation (Reject bad data) ---
+        if (!labNumber || !seatNumber || !date || !startTime || !duration) {
+            await logActivity(req, "VALIDATION", "FAILURE", "Booking failed: Missing required fields.");
+            return res.status(400).json({ error: "Missing required fields" });
+        }
+
         const lab = await Lab.findOne({ labNumber: parseInt(labNumber) });
-        if (!lab) return res.status(404).json({ error: "Lab not found" });
+        if (!lab) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Lab ${labNumber} does not exist.`);
+            return res.status(404).json({ error: "Lab not found" });
+        }
 
         const seat = lab.seats.find(s => s.seatNumber === parseInt(seatNumber));
-        if (!seat) return res.status(404).json({ error: "Seat not found" });
-        if (seat.isUnderMaintenance) return res.status(400).json({ error: "Seat is under maintenance" });
+        if (!seat) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Seat ${seatNumber} does not exist.`);
+            return res.status(404).json({ error: "Seat not found" });
+        }
+        
+        if (seat.isUnderMaintenance) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Seat ${seatNumber} under maintenance.`);
+            return res.status(400).json({ error: "Seat is under maintenance" });
+        }
 
-        // Check for conflicts
+        // business logic: data validation
+        const today = new Date().toISOString().split('T')[0];
+        if (date < today) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Attempted to book past date (${date}).`);
+            return res.status(400).json({ error: "Cannot book a date in the past" });
+        }
+
+        // check for conflicts
         const startIdx = TIME_SLOTS.indexOf(startTime);
         const dur = parseInt(duration);
         const occupiedSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
@@ -98,7 +123,6 @@ exports.createReservation = async (req, res) => {
         });
 
         if (!conflict) {
-            // Also check if any reservation spans over our desired slots
             const allForSeat = await Reservation.find({
                 lab: lab._id,
                 seatNumber: parseInt(seatNumber),
@@ -111,10 +135,12 @@ exports.createReservation = async (req, res) => {
                 const rSlots = TIME_SLOTS.slice(rStart, rStart + r.duration);
                 const hasOverlap = occupiedSlots.some(s => rSlots.includes(s));
                 if (hasOverlap) {
+                    await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Seat conflict at ${startTime}.`);
                     return res.status(400).json({ error: "Seat is already reserved for this time slot" });
                 }
             }
         } else {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Seat conflict at ${startTime}.`);
             return res.status(400).json({ error: "Seat is already reserved for this time slot" });
         }
 
@@ -131,9 +157,17 @@ exports.createReservation = async (req, res) => {
         });
         await reservation.save();
 
-        const fullUser = await User.findById(req.session.user._id);
-        const labContext = { building: lab.building || "Main Building", floor: lab.floor || "1st", room: `Lab ${labNumber}` };
-        await sendConfirmationEmail(fullUser, reservation, labContext);
+        // log successful event
+        await logActivity(req, "BOOKING", "SUCCESS", `User successfully booked Seat ${seat.seatLabel} for ${date} at ${startTime}`);
+        
+        try {
+            const fullUser = await User.findById(req.session.user._id);
+            const labContext = { building: lab.building || "Main Building", floor: lab.floor || "1st", room: `Lab ${labNumber}` };
+            await sendConfirmationEmail(fullUser, reservation, labContext);
+        } catch (emailErr) {
+            console.log("Email failed to send, but reservation was saved:", emailErr);
+            // we don't return an error here, because the booking already succeeded!
+        }
 
         res.json({ success: true, reservation });
     } catch (err) {
@@ -146,6 +180,8 @@ exports.createReservation = async (req, res) => {
 exports.createWalkInReservation = async (req, res) => {
     try {
         if (!req.session.user || !req.session.user.isAdmin) {
+            // log access failure
+            await logActivity(req, "ACCESS", "FAILURE", "Unauthorized attempt to create walk-in reservation.");
             return res.status(403).json({ error: "Unauthorized" });
         }
 
@@ -157,6 +193,7 @@ exports.createWalkInReservation = async (req, res) => {
 
         const seat = lab.seats.find(s => s.seatNumber === parseInt(seatNumber));
         if (!seat || seat.isUnderMaintenance) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Walk-in failed: Seat ${seatNumber} unavailable.`);
             return res.status(400).json({ error: "Seat unavailable" });
         }
 
@@ -175,11 +212,11 @@ exports.createWalkInReservation = async (req, res) => {
             const rStart = TIME_SLOTS.indexOf(r.startTime);
             const rSlots = TIME_SLOTS.slice(rStart, rStart + r.duration);
             if (occupiedSlots.some(s => rSlots.includes(s))) {
+                await logActivity(req, "VALIDATION", "FAILURE", `Walk-in failed: Seat ${seatNumber} conflict.`);
                 return res.status(400).json({ error: "Seat is already reserved for this time slot" });
             }
         }
 
-        // Find or create the admin user to attach
         const adminUser = await User.findById(req.session.user._id);
 
         const reservation = new Reservation({
@@ -199,6 +236,8 @@ exports.createWalkInReservation = async (req, res) => {
             walkInStudentEmail
         });
         await reservation.save();
+
+        await logActivity(req, "BOOKING", "SUCCESS", `Admin created WALK-IN for ${walkInFirstName} ${walkInLastName}`);
 
         const walkInUser = { email: walkInStudentEmail, fullName: `${walkInFirstName} ${walkInLastName}` };
         const labContext = { building: lab.building || "Main Building", floor: lab.floor || "1st", room: `Lab ${labNumber}` };
@@ -224,22 +263,29 @@ exports.updateReservation = async (req, res) => {
 
         const isOwner = reservation.user.toString() === req.session.user._id.toString();
         const isAdmin = req.session.user.isAdmin;
-        if (!isOwner && !isAdmin) return res.status(403).json({ error: "Forbidden" });
+        
+        // access control
+        if (!isOwner && !isAdmin) {
+            await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to edit Reservation ${id}.`);
+            return res.status(403).json({ error: "Forbidden" });
+        }
 
-        // Check if within 10 minutes — only cancel allowed
         const now = new Date();
         const reservationDateTime = new Date(`${reservation.date}T${reservation.startTime}:00`);
         const diffMs = reservationDateTime - now;
         const diffMins = diffMs / 60000;
 
         if (diffMins <= 10 && diffMins > 0) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Update failed: Reservation ${id} within 10 minutes.`);
             return res.status(400).json({ error: "Reservation is within 10 minutes. Only cancellation is allowed." });
         }
 
         const dur = parseInt(newDuration);
-        if (dur < 1 || dur > 9) return res.status(400).json({ error: "Invalid duration" });
+        if (dur < 1 || dur > 9) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Update failed: Invalid duration (${newDuration}).`);
+            return res.status(400).json({ error: "Invalid duration" });
+        }
 
-        // Check for conflicts with new duration
         const startIdx = TIME_SLOTS.indexOf(reservation.startTime);
         const newSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
@@ -255,12 +301,14 @@ exports.updateReservation = async (req, res) => {
             const rStart = TIME_SLOTS.indexOf(r.startTime);
             const rSlots = TIME_SLOTS.slice(rStart, rStart + r.duration);
             if (newSlots.some(s => rSlots.includes(s))) {
+                await logActivity(req, "VALIDATION", "FAILURE", `Update failed: Conflict for extended slot.`);
                 return res.status(400).json({ error: "New time slot conflicts with an existing reservation" });
             }
         }
 
         reservation.duration = dur;
         await reservation.save();
+        await logActivity(req, "BOOKING", "SUCCESS", `Reservation ${id} updated to duration ${dur}`);
         res.json({ success: true, reservation });
     } catch (err) {
         console.error("updateReservation error:", err);
@@ -279,10 +327,17 @@ exports.cancelReservation = async (req, res) => {
 
         const isOwner = reservation.user.toString() === req.session.user._id.toString();
         const isAdmin = req.session.user.isAdmin;
-        if (!isOwner && !isAdmin) return res.status(403).json({ error: "Forbidden" });
+        
+        // access control
+        if (!isOwner && !isAdmin) {
+            await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to cancel Reservation ${id}.`);
+            return res.status(403).json({ error: "Forbidden" });
+        }
 
         reservation.status = "cancelled";
         await reservation.save();
+        
+        await logActivity(req, "BOOKING", "SUCCESS", `Reservation ${id} successfully cancelled.`);
         res.json({ success: true });
     } catch (err) {
         console.error("cancelReservation error:", err);
@@ -294,6 +349,7 @@ exports.cancelReservation = async (req, res) => {
 exports.adminEditReservation = async (req, res) => {
     try {
         if (!req.session.user || !req.session.user.isAdmin) {
+            await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to edit seat for Reservation ${req.params.id}.`);
             return res.status(403).json({ error: "Unauthorized" });
         }
 
@@ -305,10 +361,10 @@ exports.adminEditReservation = async (req, res) => {
         const lab = await Lab.findById(reservation.lab);
         const newSeat = lab.seats.find(s => s.seatNumber === parseInt(newSeatNumber));
         if (!newSeat || newSeat.isUnderMaintenance) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Admin edit failed: New seat ${newSeatNumber} unavailable.`);
             return res.status(400).json({ error: "Seat unavailable" });
         }
 
-        // Check conflict on new seat
         const startIdx = TIME_SLOTS.indexOf(reservation.startTime);
         const occupiedSlots = TIME_SLOTS.slice(startIdx, startIdx + reservation.duration);
 
@@ -324,6 +380,7 @@ exports.adminEditReservation = async (req, res) => {
             const rStart = TIME_SLOTS.indexOf(r.startTime);
             const rSlots = TIME_SLOTS.slice(rStart, rStart + r.duration);
             if (occupiedSlots.some(s => rSlots.includes(s))) {
+                await logActivity(req, "VALIDATION", "FAILURE", `Admin edit failed: Seat conflict for seat ${newSeatNumber}.`);
                 return res.status(400).json({ error: "New seat conflicts with an existing reservation" });
             }
         }
@@ -331,6 +388,8 @@ exports.adminEditReservation = async (req, res) => {
         reservation.seatNumber = parseInt(newSeatNumber);
         reservation.seatLabel = newSeat.seatLabel;
         await reservation.save();
+        
+        await logActivity(req, "BOOKING", "SUCCESS", `Admin moved Reservation ${id} to Seat ${newSeat.seatLabel}.`);
         res.json({ success: true, reservation });
     } catch (err) {
         console.error("adminEditReservation error:", err);
@@ -342,6 +401,7 @@ exports.adminEditReservation = async (req, res) => {
 exports.toggleMaintenance = async (req, res) => {
     try {
         if (!req.session.user || !req.session.user.isAdmin) {
+            await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to toggle maintenance.`);
             return res.status(403).json({ error: "Unauthorized" });
         }
 
@@ -354,6 +414,9 @@ exports.toggleMaintenance = async (req, res) => {
 
         seat.isUnderMaintenance = !seat.isUnderMaintenance;
         await lab.save();
+        
+        const action = seat.isUnderMaintenance ? "put under maintenance" : "restored";
+        await logActivity(req, "ADMIN", "SUCCESS", `Seat ${seat.seatLabel} in Lab ${labNumber} was ${action}.`);
         res.json({ success: true, isUnderMaintenance: seat.isUnderMaintenance });
     } catch (err) {
         console.error("toggleMaintenance error:", err);
