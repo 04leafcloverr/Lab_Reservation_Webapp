@@ -19,10 +19,12 @@ exports.login = async (req, res) => {
         const user = await User.findOne({ idNumber });
 
         if (!user) {
+            await logActivity(req, "AUTH", "FAILURE", "Login failed: account not found.");
             return res.render("auth/QuickLab_LogIn", { error: "Invalid ID number or password." });
         }
 
         if (user.account_locked_until && user.account_locked_until > Date.now()) {
+            await logActivity(req, "AUTH", "FAILURE", "Login denied: account is temporarily locked.");
             return res.render("auth/QuickLab_LogIn", { error: "Account is locked. Try again later." });
         }
 
@@ -48,8 +50,6 @@ exports.login = async (req, res) => {
         user.last_login = new Date();
         await user.save();
 
-        await logActivity(req, "AUTH", "SUCCESS", `User logged in successfully (ID: ${idNumber})`);
-
         if (rememberMe) {
             req.session.cookie.maxAge = 21 * 24 * 60 * 60 * 1000;
         } else {
@@ -74,6 +74,8 @@ exports.login = async (req, res) => {
             darkMode: user.darkMode,
             isHidden: user.isHidden
         };
+
+        await logActivity(req, "AUTH", "SUCCESS", `User logged in successfully (ID: ${idNumber})`);
 
         // setting the flash (for last login)
         req.session.flash = {
