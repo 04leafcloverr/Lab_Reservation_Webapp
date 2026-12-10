@@ -101,7 +101,7 @@ exports.createReservation = async (req, res) => {
             return res.status(400).json({ error: "Seat is under maintenance" });
         }
 
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"});
         if (date < today) {
             await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Attempted to book past date (${date}).`);
             return res.status(400).json({ error: "Cannot book a date in the past" });
@@ -109,6 +109,10 @@ exports.createReservation = async (req, res) => {
 
         const startIdx = TIME_SLOTS.indexOf(startTime);
         const dur = parseInt(duration);
+        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length || date < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"})) return res.status(400).json({error:"Invalid booking window"});
+        const todayManila = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"});
+        const maxDate = new Date(Date.parse(todayManila + "T00:00:00Z") + 7*86400000).toISOString().slice(0,10);
+        if (date > maxDate || new Date(`${date}T${startTime}:00+08:00`) <= new Date()) return res.status(400).json({error:"Booking must start in the future within seven days"});
         const occupiedSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
         const conflict = await Reservation.findOne({
@@ -193,6 +197,10 @@ exports.createWalkInReservation = async (req, res) => {
 
         const dur = parseInt(duration);
         const startIdx = TIME_SLOTS.indexOf(startTime);
+        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length || date < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"})) return res.status(400).json({error:"Invalid booking window"});
+        const todayManila = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"});
+        const maxDate = new Date(Date.parse(todayManila + "T00:00:00Z") + 7*86400000).toISOString().slice(0,10);
+        if (date > maxDate || new Date(`${date}T${startTime}:00+08:00`) <= new Date()) return res.status(400).json({error:"Booking must start in the future within seven days"});
         const occupiedSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
         const allForSeat = await Reservation.find({
@@ -256,6 +264,7 @@ exports.updateReservation = async (req, res) => {
 
         if (!reservation) return res.status(404).json({ error: "Reservation not found" });
 
+        if (reservation.status !== "confirmed") return res.status(409).json({error:"Reservation is not confirmed"});
         const isOwner = reservation.user.toString() === req.session.user._id.toString();
         const isAdmin = req.session.user.isAdmin;
 
@@ -266,11 +275,11 @@ exports.updateReservation = async (req, res) => {
         }
 
         const now = new Date();
-        const reservationDateTime = new Date(`${reservation.date}T${reservation.startTime}:00`);
+        const reservationDateTime = new Date(`${reservation.date}T${reservation.startTime}:00+08:00`);
         const diffMs = reservationDateTime - now;
         const diffMins = diffMs / 60000;
 
-        if (diffMins <= 10 && diffMins > 0) {
+        if (diffMins <= 10) {
             await logActivity(req, "VALIDATION", "FAILURE", `Update failed: Reservation ${id} within 10 minutes.`);
             return res.status(400).json({ error: "Reservation is within 10 minutes. Only cancellation is allowed." });
         }
@@ -282,6 +291,7 @@ exports.updateReservation = async (req, res) => {
         }
 
         const startIdx = TIME_SLOTS.indexOf(reservation.startTime);
+        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length) return res.status(400).json({error:"Invalid booking window"});
         const newSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
         const allForSeat = await Reservation.find({
@@ -320,6 +330,7 @@ exports.cancelReservation = async (req, res) => {
         const reservation = await Reservation.findById(id);
         if (!reservation) return res.status(404).json({ error: "Not found" });
 
+        if (reservation.status !== "confirmed") return res.status(409).json({error:"Reservation is not confirmed"});
         const isOwner = reservation.user.toString() === req.session.user._id.toString();
         const isAdmin = req.session.user.isAdmin;
         const isManager = req.session.user.role === 'Manager';
@@ -357,7 +368,9 @@ exports.adminEditReservation = async (req, res) => {
         const reservation = await Reservation.findById(id).populate("lab");
         if (!reservation) return res.status(404).json({ error: "Not found" });
 
+        if (reservation.status !== "confirmed") return res.status(409).json({error:"Reservation is not confirmed"});
         const lab = await Lab.findById(reservation.lab);
+        if (!lab) return res.status(404).json({error:"Lab not found"});
         const newSeat = lab.seats.find(s => s.seatNumber === parseInt(newSeatNumber));
         if (!newSeat || newSeat.isUnderMaintenance) {
             await logActivity(req, "VALIDATION", "FAILURE", `Edit failed: New seat ${newSeatNumber} unavailable.`);

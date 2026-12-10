@@ -19,32 +19,32 @@
 
     <form action="/signup" method="POST">
         <div class="input-group">
-            <input type="text" name="idNumber" placeholder="ID Number" required value="{{oldData.idNumber}}">
+            <input type="text" name="idNumber" placeholder="ID Number" required value="{{oldData.idNumber}}" maxlength="8">
         </div>
         <div class="input-group">
-            <input type="text" name="firstName" placeholder="First Name" required value="{{oldData.firstName}}">
+            <input type="text" name="firstName" placeholder="First Name" required value="{{oldData.firstName}}" maxlength="100">
         </div>
         <div class="input-group">
-            <input type="text" name="middleName" placeholder="Middle Name (optional)" value="{{oldData.middleName}}">
+            <input type="text" name="middleName" placeholder="Middle Name (optional)" value="{{oldData.middleName}}" maxlength="100">
         </div>
         <div class="input-group">
-            <input type="text" name="lastName" placeholder="Last Name" required value="{{oldData.lastName}}">
+            <input type="text" name="lastName" placeholder="Last Name" required value="{{oldData.lastName}}" maxlength="100">
         </div>
         <div class="input-group">
-            <input type="email" name="email" placeholder="DLSU Gmail" required value="{{oldData.email}}">
+            <input type="email" name="email" placeholder="DLSU Gmail" required value="{{oldData.email}}" maxlength="254">
         </div>
         <div class="input-group">
-            <input type="text" name="college" placeholder="College" required value="{{oldData.college}}">
+            <input type="text" name="college" placeholder="College" required value="{{oldData.college}}" maxlength="100">
         </div>
         <div class="input-group">
-            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required value="{{oldData.courseCode}}">
+            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required value="{{oldData.courseCode}}" maxlength="50">
         </div>
 
         <div class="input-group">
-            <input type="password" name="password" placeholder="Password" required>
+            <input type="password" name="password" placeholder="Password" required maxlength="72">
         </div>
         <div class="input-group">
-            <input type="password" name="confirmPassword" placeholder="Confirm Password" required>
+            <input type="password" name="confirmPassword" placeholder="Confirm Password" required maxlength="72">
         </div>
 
         <h3 style="margin-top: 20px; color: #333;">Security Question</h3>
@@ -57,7 +57,7 @@
             </select>
         </div>
         <div class="input-group">
-            <input type="text" name="resetAnswer" placeholder="Your Answer" required>
+            <input type="text" name="resetAnswer" placeholder="Your Answer" required maxlength="72">
         </div>
         
         <button class="signup-btn" type="submit">Sign Up</button>
