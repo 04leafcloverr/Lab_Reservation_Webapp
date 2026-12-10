@@ -1,14 +1,24 @@
 const User = require('../models/User');
+const logActivity = require("../utils/auditLogger");
 const roles = ['Student', 'Staff', 'Manager', 'Admin'];
+
+async function denyAccess(req, res, status, message) {
+    const route = req.route?.path || "protected route";
+    await logActivity(req, "ACCESS", "FAILURE", `Access denied: ${req.method} ${route}`);
+    return res.status(status).json({ error: message });
+}
+
 const authorize = (...allowed) => async (req, res, next) => {
   try {
     const id = req.session?.user?._id;
-    if (!id) return res.status(401).json({error: 'Login required'});
+    if (!id) return denyAccess(req, res, 401, "Login required");
     const user = await User.findById(id);
-    if (!user || !roles.includes(user.role) || user.account_locked_until > new Date()) return res.status(401).json({error: 'Invalid session'});
+    if (!user || !roles.includes(user.role) || user.account_locked_until > new Date()) return denyAccess(req, res, 401, "Invalid session");
     const role = user.isAdmin ? 'Admin' : user.role;
-    if (!allowed.includes(role)) return res.status(403).json({error: 'Forbidden'});
-    if (req.session.user.passwordVersion !== String(user.password_changed_at?.getTime())) return res.status(401).json({error: 'Please log in again'});
+    if (!allowed.includes(role)) {
+        return denyAccess(req, res, 403, "Forbidden");
+    }
+    if (req.session.user.passwordVersion !== String(user.password_changed_at?.getTime())) return denyAccess(req, res, 401, "Please log in again");
     Object.assign(req.session.user, {role, isAdmin: role === 'Admin'});
     res.locals.sessionUser = req.session.user;
     req.authUser = user;
