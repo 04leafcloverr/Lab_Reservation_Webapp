@@ -1,3 +1,4 @@
+<script>function escapeHTML(v){return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}</script>
 {{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
 
 <div class="header">
@@ -102,12 +103,12 @@
             return `
                 <tr style="border-bottom: 1px solid #eee;">
                     <td style="padding: 12px; font-size: 14px;">${date}</td>
-                    <td style="padding: 12px; font-size: 14px; font-weight: bold;">${log.username}</td>
-                    <td style="padding: 12px; font-size: 14px;">${log.userRole}</td>
-                    <td style="padding: 12px; font-size: 14px;"><span style="background: #e0e0e0; padding: 4px 8px; border-radius: 4px;">${log.eventType}</span></td>
-                    <td style="padding: 12px; font-size: 14px; font-weight: bold; color: ${statusColor};">${log.status}</td>
-                    <td style="padding: 12px; font-size: 14px;">${log.activity}</td>
-                    <td style="padding: 12px; font-size: 14px; color: #666;">${log.ipAddress || 'N/A'}</td>
+                    <td style="padding: 12px; font-size: 14px; font-weight: bold;">${escapeHTML(log.username)}</td>
+                    <td style="padding: 12px; font-size: 14px;">${escapeHTML(log.userRole)}</td>
+                    <td style="padding: 12px; font-size: 14px;"><span style="background: #e0e0e0; padding: 4px 8px; border-radius: 4px;">${escapeHTML(log.eventType)}</span></td>
+                    <td style="padding: 12px; font-size: 14px; font-weight: bold; color: ${statusColor};">${escapeHTML(log.status)}</td>
+                    <td style="padding: 12px; font-size: 14px;">${escapeHTML(log.activity)}</td>
+                    <td style="padding: 12px; font-size: 14px; color: #666;">${escapeHTML(log.ipAddress || 'N/A')}</td>
                 </tr>
             `;
         }).join('');

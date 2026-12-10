@@ -1,7 +1,9 @@
 const User = require("../models/User");
 const logActivity = require("../utils/auditLogger");
 const bcrypt = require("bcrypt");
-
+const skipCooldown =
+    process.env.NODE_ENV === "development" &&
+    process.env.SKIP_PASSWORD_COOLDOWN === "true";
 // LOGIN PAGE 
 exports.showLogin = (req, res) => {
     if (req.session.user) {
@@ -50,13 +52,18 @@ exports.login = async (req, res) => {
         user.last_login = new Date();
         await user.save();
 
-        if (rememberMe) {
+        await new Promise((resolve, reject) => {
+            req.session.regenerate(err => err ? reject(err) : resolve());
+        });
+
+        if (rememberMe === true || ["true", "on", "1"].includes(rememberMe)) {
             req.session.cookie.maxAge = 21 * 24 * 60 * 60 * 1000;
         } else {
             req.session.cookie.expires = false;
         }
 
         req.session.user = {
+            passwordVersion: String(user.password_changed_at?.getTime()),
             _id: user._id,
             idNumber: user.idNumber,
             email: user.email,
@@ -111,7 +118,7 @@ exports.signup = async (req, res) => {
             await logActivity(req, "VALIDATION", "FAILURE", `Signup failed: Weak password (ID: ${idNumber}).`);
             return res.render("auth/QuickLab_SignUp", {
                 error: "Password must be at least 8 characters, include an uppercase letter, a lowercase letter, and a number.",
-                oldData: req.body
+                oldData: { idNumber, email, firstName, middleName, lastName, college, courseCode }
             });
         }
 
@@ -121,7 +128,7 @@ exports.signup = async (req, res) => {
             await logActivity(req, "VALIDATION", "FAILURE", `Signup failed: Passwords do not match (ID: ${idNumber}).`);
             return res.render("auth/QuickLab_SignUp", {
                 error: "Passwords do not match.",
-                oldData: req.body
+                oldData: { idNumber, email, firstName, middleName, lastName, college, courseCode }
             });
         }
 
@@ -131,13 +138,13 @@ exports.signup = async (req, res) => {
             await logActivity(req, "VALIDATION", "FAILURE", `Signup failed: Duplicate ID or email (ID: ${idNumber}).`);
             return res.render("auth/QuickLab_SignUp", {
                 error: "ID number or email already in use.",
-                oldData: req.body
+                oldData: { idNumber, email, firstName, middleName, lastName, college, courseCode }
             });
         }
 
         // Create user
         const salt = await bcrypt.genSalt(10);
-        const hashedAnswer = await bcrypt.hash((resetAnswer || ""), salt);
+        const hashedAnswer = await bcrypt.hash(resetAnswer.toLowerCase().trim(), salt);
         
 
         const newUser = new User({
@@ -158,7 +165,7 @@ exports.signup = async (req, res) => {
         console.error("Signup error:", err);
         res.render("auth/QuickLab_SignUp", {
             error: "An error occurred. Please try again.",
-            oldData: req.body
+            oldData: {}
         });
     }
 };
@@ -212,14 +219,13 @@ exports.changePassword = async (req, res) => {
             });
         }
 
-        // Check 24-hour rule 
-        if (user.password_changed_at) {
+        // Check 24-hour rule (development testing bypass only)
+        if (user.password_changed_at && !skipCooldown) {
             const msSinceLastChange = Date.now() - user.password_changed_at.getTime();
-            const daysSinceLastChange = msSinceLastChange / (1000 * 60 * 60 * 24);
-            if (daysSinceLastChange < 1) {
-                return res.render("auth/QuickLab_ChangePassword", { 
-                    sessionUser: req.session.user, 
-                    error: "You must wait at least 24 hours before changing your password again." 
+            if (msSinceLastChange < 24 * 60 * 60 * 1000) {
+                return res.render("auth/QuickLab_ChangePassword", {
+                    sessionUser: req.session.user,
+                    error: "You must wait at least 24 hours before changing your password again."
                 });
             }
         }
@@ -255,14 +261,13 @@ exports.changePassword = async (req, res) => {
             user.passwordHistory.shift(); 
         }
 
-        // Hash and save the new password
-        const salt = await bcrypt.genSalt(10);
-        user.password = await bcrypt.hash(newPassword, salt);
+        // Save the new password (model handles hashing)
+        user.password = newPassword;
         user.password_changed_at = new Date(); 
         await user.save();
 
         await logActivity(req, "AUTH", "SUCCESS", "User successfully changed their password.");
-        res.redirect("/profile"); 
+        req.session.destroy(() => res.redirect("/login")); 
 
     } catch (err) {
         console.error(err);
@@ -286,6 +291,7 @@ exports.verifySecurityQuestion = async (req, res) => {
         }
 
         // Redirect to the reset page, passing the user's ID in the URL
+        req.session.resetFlow = {id:String(user._id), expires:Date.now()+600000, attempts:0};
         res.redirect(`/reset-password/${user._id}`);
     } catch (err) {
         console.error(err);
@@ -296,6 +302,7 @@ exports.verifySecurityQuestion = async (req, res) => {
 // RESET PASSWORD PAGE
 exports.showResetPassword = async (req, res) => {
     try {
+        if (req.session.resetFlow?.id !== req.params.id || req.session.resetFlow.expires < Date.now() || req.session.resetFlow.attempts >= 5) return res.status(403).send("Restart password recovery");
         const user = await User.findById(req.params.id);
         if (!user) return res.redirect("/forgot-password");
 
@@ -313,6 +320,7 @@ exports.showResetPassword = async (req, res) => {
 exports.resetPassword = async (req, res) => {
     try {
         const { answer, newPassword, confirmPassword } = req.body;
+        if (req.session.resetFlow?.id !== req.params.id || req.session.resetFlow.expires < Date.now() || req.session.resetFlow.attempts >= 5) return res.status(403).send("Restart password recovery");
         const user = await User.findById(req.params.id);
 
         if (!user) return res.redirect("/forgot-password");
@@ -329,6 +337,7 @@ exports.resetPassword = async (req, res) => {
         }
 
         // Verify the Security Answer
+        req.session.resetFlow.attempts++;
         const isAnswerCorrect = await bcrypt.compare(answer.toLowerCase().trim(), user.resetAnswer);
         if (!isAnswerCorrect) {
             await logActivity(req, "VALIDATION", "FAILURE", `Failed password reset (incorrect security answer) for ID: ${user.idNumber}`);
@@ -356,7 +365,7 @@ exports.resetPassword = async (req, res) => {
 
         await logActivity(req, "AUTH", "SUCCESS", `User successfully reset password via security question (ID: ${user.idNumber})`);
         
-        // Redirect to login
+        delete req.session.resetFlow;
         res.redirect("/login");
 
     } catch (err) {

@@ -1,3 +1,4 @@
+<script>function escapeHTML(v){return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}</script>
 {{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
 
 <div class="header">
@@ -154,8 +155,8 @@
         }
         searchResults.innerHTML = users.map(u =>
             `<div class="search-result-item" data-user-id="${u._id}">
-                <div class="result-name">${u.name}</div>
-                <div class="result-email">${u.email}</div>
+                <div class="result-name">${escapeHTML(u.name)}</div>
+                <div class="result-email">${escapeHTML(u.email)}</div>
             </div>`
         ).join('');
         searchResults.style.display = 'block';
@@ -169,7 +170,7 @@
             const user = await res.json();
             document.getElementById('modalAvatar').textContent = user.initials;
             document.getElementById('modalName').textContent = user.name;
-            document.getElementById('modalEmail').innerHTML = `📧 ${user.email}`;
+            document.getElementById('modalEmail').textContent = `📧 ${user.email}`;
             document.getElementById('modalCollege').textContent = user.college;
             document.getElementById('modalCourse').textContent = user.course;
             modal.style.display = 'block';
@@ -204,8 +205,8 @@
             reservations.sort((a,b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
             list.innerHTML = reservations.map(r => `
                 <div class="reservation-item">
-                    <strong>Lab ${r.labNumber} — Seat ${r.seatLabel}</strong><br>
-                    ${r.date} | ${formatTime(r.startTime)} – ${formatTime(r.endTime)}
+                    <strong>Lab ${r.labNumber} — Seat ${escapeHTML(r.seatLabel)}</strong><br>
+                    ${escapeHTML(r.date)} | ${formatTime(r.startTime)} – ${formatTime(r.endTime)}
                     ${r.isAnonymous ? '<span style="color:#888;font-size:11px;"> (anon)</span>' : ''}
                 </div>`
             ).join('');
