@@ -13,7 +13,7 @@ app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "views"));
  
 // Register HBS partials if any
-hbs.registerPartials(path.join(__dirname, "views", "partials"));
+if (require("fs").existsSync(path.join(__dirname, "views", "partials"))) hbs.registerPartials(path.join(__dirname, "views", "partials"));
  
 // Register HBS helpers
 hbs.registerHelper("eq", (a, b) => a === b);
@@ -29,10 +29,13 @@ app.use(express.json());
  
 // Session
 app.use(session({
-    secret: "quicklab-secret-2025",
+    secret: process.env.SESSION_SECRET || (() => { throw new Error("SESSION_SECRET required"); })(),
     resave: false,
     saveUninitialized: false,
     cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
         maxAge: 21 * 24 * 60 * 60 * 1000 // 3 weeks default
     }
 }));
@@ -66,7 +69,7 @@ const adminRoutes = require('./routes/adminRoutes');
 app.use("/", adminRoutes);
  
 // MongoDB connection
-mongoose.connect("mongodb://127.0.0.1:27017/quicklab")
+mongoose.connect(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/quicklab")
     .then(() => console.log("Connected to MongoDB"))
     .catch(err => console.error("MongoDB connection error:", err.message));
  

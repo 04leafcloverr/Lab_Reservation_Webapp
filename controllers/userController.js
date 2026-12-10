@@ -1,3 +1,4 @@
+const logActivity = require("../utils/auditLogger");
 const User = require("../models/User");
 const Reservation = require("../models/Reservation");
 
@@ -39,7 +40,7 @@ exports.getUserById = async (req, res) => {
         const reservations = await Reservation.find({
             user: user._id,
             status: "confirmed",
-            isAnonymous: isAdmin ? undefined : false
+            ...(isAdmin ? {} : {isAnonymous:false})
         }).sort({ date: 1, startTime: 1 });
 
         res.json({
@@ -110,7 +111,7 @@ exports.updateProfile = async (req, res) => {
             lastName: user.lastName
         };
 
-        res.json(user);
+        res.json({success:true});
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });
@@ -145,7 +146,7 @@ exports.createTechnician = async (req, res) => {
         });
 
         await tech.save();
-        res.status(201).json(tech);
+        res.status(201).json({success:true, id:tech._id});
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });
@@ -163,7 +164,7 @@ exports.deleteAnyUser = async (req, res) => {
     if (!target) return res.status(404).json({ message: "User not found" });
 
     // Managers can only delete students, not other Managers or Admins
-    if (isManager && !isAdmin && target.role !== 'Student') {
+    if (isManager && !isAdmin && (target.role !== 'Student' || target.isAdmin)) {
         return res.status(403).json({ error: "Managers can only delete students." });
     }
 
