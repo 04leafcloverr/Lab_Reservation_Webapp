@@ -5,6 +5,7 @@ const path = require("path");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const hbs = require("hbs");
+const logActivity = require("./utils/auditLogger");
 
 const app = express();
  
@@ -67,6 +68,40 @@ app.use("/", reservationRoutes);
 
 const adminRoutes = require('./routes/adminRoutes');
 app.use("/", adminRoutes);
+
+
+app.use((req, res) => {
+    if (req.path.startsWith("/api/")) {
+    return res.status(404).json({ error: "Endpoint not found" });}
+    
+    res.status(404).render("errors/QuickLab_404");
+});
+
+app.use(async (err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    if(err.status === 400){
+        if (err.type === "entity.parse.failed") {
+            await logActivity(req, "VALIDATION", "FAILURE", "Could not parse request body.");
+        }
+
+        if (req.path.startsWith("/api/")) {
+            return res.status(400).json({ error: "Bad Request" });
+        }
+
+        return res.status(400).render("errors/QuickLab_400");
+    }
+
+    console.error(err);
+
+    if (req.path.startsWith("/api/")) {
+        return res.status(500).json({ error: "Internal Server Error" });
+    }
+    
+    res.status(500).render("errors/QuickLab_500");
+});
  
 // MongoDB connection
 mongoose.connect(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/quicklab")

@@ -144,11 +144,12 @@
 
         .labs-section {
             flex: 2;
+            min-width: 0;
         }
 
         .labs-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
             gap: 30px;
             max-width: 1050px;
         }
@@ -167,7 +168,7 @@
         .lab-image {
             background: linear-gradient(135deg, #2d5016 0%, #4a7c2d 100%);
             border-radius: 15px;
-            padding: 40px;
+            padding: 40px 20px;
             display: flex;
             align-items: center;
             justify-content: center;

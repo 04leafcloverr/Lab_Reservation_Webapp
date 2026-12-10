@@ -89,7 +89,9 @@
         }
 
         .main-container {
-            margin: 100px;
+            max-width: 1400px;
+            width: calc(100% - 80px);
+            margin: 20px auto;
             margin-top: 1px;
             background-color: white;
             border-radius: 20px;
@@ -100,12 +102,13 @@
         }
 
         .labs-section {
+            min-width: 0;
             flex: 2;
         }
 
         .labs-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
             gap: 30px;
             max-width: 1050px;
         }
@@ -124,7 +127,7 @@
         .lab-image {
             background: linear-gradient(135deg, #2d5016 0%, #4a7c2d 100%);
             border-radius: 15px;
-            padding: 40px;
+            padding: 40px 20px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -199,11 +202,10 @@
         }
 
         .sidebar {
-            flex: 1;
+            flex: 0 0 260px;
             display: flex;
             flex-direction: column;
-            gap: 30px;
-            min-width: 320px;
+            gap: 25px;
         }
 
         .date-widget {

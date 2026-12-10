@@ -3,7 +3,7 @@ const Reservation = require("../models/Reservation");
 const bcrypt = require("bcrypt"); 
 const logActivity = require("../utils/auditLogger"); 
 
-exports.showProfile = async (req, res) => {
+exports.showProfile = async (req, res, next) => {
     if (!req.session.user) return res.redirect("/login");
 
     // Redirect Managers to their own profile page
@@ -25,12 +25,11 @@ exports.showProfile = async (req, res) => {
             initials: user.initials
         });
     } catch (err) {
-        console.error(err);
-        res.status(500).send("Server error");
+        return next(err); //pass the error to the error-handling middleware
     }
 };
 
-exports.showAdminProfile = async (req, res) => {
+exports.showAdminProfile = async (req, res, next) => {
     if (!req.session.user || !req.session.user.isAdmin) return res.redirect("/login");
     try {
         const user = await User.findById(req.session.user._id);
@@ -40,12 +39,11 @@ exports.showAdminProfile = async (req, res) => {
             initials: user.initials
         });
     } catch (err) {
-        console.error(err);
-        res.status(500).send("Server error");
+        return next(err);
     }
 };
 
-exports.showManagerProfile = async (req, res) => {
+exports.showManagerProfile = async (req, res, next) => {
     // Security check: Ensure they are logged in and are a Manager
     if (!req.session.user || req.session.user.role !== 'Manager') {
         return res.redirect("/login");
@@ -60,8 +58,7 @@ exports.showManagerProfile = async (req, res) => {
             initials: user.initials
         });
     } catch (err) {
-        console.error(err);
-        res.status(500).send("Server error");
+        return next(err);
     }
 };
 
@@ -92,6 +89,7 @@ exports.toggleHidden = async (req, res) => {
         req.session.user.isHidden = user.isHidden;
         res.json({ success: true, isHidden: user.isHidden });
     } catch (err) {
+        console.error(err);
         res.status(500).json({ error: "Toggle failed" });
     }
 };
@@ -105,6 +103,7 @@ exports.toggleDarkMode = async (req, res) => {
         req.session.user.darkMode = user.darkMode;
         res.json({ success: true, darkMode: user.darkMode });
     } catch (err) {
+        console.error(err);
         res.status(500).json({ error: "Toggle failed" });
     }
 };

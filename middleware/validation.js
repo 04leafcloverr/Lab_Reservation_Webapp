@@ -1,3 +1,5 @@
+const logActivity = require("../utils/auditLogger");
+
 const text = (min,max,pattern) => v => typeof v === 'string' && v.length >= min && v.length <= max && (!pattern || pattern.test(v));
 const integer = (min,max) => v => (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) && Number.isSafeInteger(Number(v)) && Number(v)>=min && Number(v)<=max;
 const optional = fn => v => v === undefined || fn(v);
@@ -13,9 +15,16 @@ const slots = require('../models/Reservation').TIME_SLOTS;
 const booking = {labNumber:integer(1,3),seatNumber:integer(1,12),date,startTime:v=>slots.includes(v),duration:integer(1,9),isAnonymous:optional(bool)};
 const profile = {firstName:optional(name),lastName:optional(name),college:optional(name),course:optional(name),courseCode:optional(text(0,50)),description:optional(text(0,1000)),avatar:optional(v=>v===null || text(0,2048)(v)),isHidden:optional(v=>typeof v==='boolean'),darkMode:optional(v=>typeof v==='boolean')};
 const identity = {idNumber:studentId,email,firstName:name,lastName:name,college:name};
-const validate = (source,rules) => (req,res,next) => {
- const data = req[source] || {};
- for (const [key,check] of Object.entries(rules)) if (!check(data[key])) return res.status(400).json({error:`Invalid ${key}`});
- next();
+const validate = (source, rules) => async (req, res, next) => {
+    const data = req[source] || {};
+
+    for (const [key, check] of Object.entries(rules)) {
+        if (!check(data[key])) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Invalid ${key}.`);
+            return res.status(400).json({ error: `Invalid ${key}` });
+        }
+    }
+    
+    next();
 };
 module.exports={validate,text,integer,optional,password,strong,id,studentId,email,name,date,bool,booking,profile,identity};
