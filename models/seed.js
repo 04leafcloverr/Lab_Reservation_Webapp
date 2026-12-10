@@ -31,6 +31,7 @@ async function seed() {
         console.log("Cleared existing data.");
 
         const hashedPw  = await bcrypt.hash("password123", 10);
+        const managerPw = await bcrypt.hash("manager123", 10);
         const adminPw   = await bcrypt.hash("admin123", 10);
         const hashedAnswer = await bcrypt.hash("whitey", 10);
 
@@ -97,7 +98,7 @@ async function seed() {
             },
             {
                 idNumber: "12010001", email: "manager@dlsu.edu.ph",
-                password: hashedPw, firstName: "Quicklab", middleName: "",
+                password: managerPw, firstName: "Quicklab", middleName: "",
                 lastName: "Manager", college: "College of Computer Studies",
                 course: "Lab Manager", courseCode: "Manager",
                 description: "Lab manager for QuickLab.",
@@ -225,7 +226,7 @@ async function seed() {
         console.log("  Student: 12012347 / password123  (Pedro Reyes)");
         console.log("  Student: 12012350 / password123  (Sofia Lim - hidden profile)");
         console.log("  Admin:   00000000 / admin123");
-        console.log("  Manager: 00000001 / manager123");
+        console.log("  Manager: 12010001 / manager123");
         console.log("\nMaintenance seats:");
         console.log("  Lab 1: Seats A03, A09");
         console.log("  Lab 2: Seat B06");
