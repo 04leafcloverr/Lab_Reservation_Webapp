@@ -1,59 +1,28 @@
 const User = require("../models/User");
-const logActivity = require("../utils/auditLogger");
-const bcrypt = require("bcrypt");
 
-// LOGIN PAGE 
 exports.showLogin = (req, res) => {
     if (req.session.user) {
         return req.session.user.isAdmin
             ? res.redirect("/adminMainmenu")
             : res.redirect("/mainmenu");
     }
-    res.render("auth/QuickLab_LogIn");  
+    res.render("auth/QuickLab_LogIn");
 };
 
-// LOGIN
 exports.login = async (req, res) => {
     try {
         const { idNumber, password, rememberMe } = req.body;
         const user = await User.findOne({ idNumber });
 
-        if (!user) {
+        if (!user || !(await user.comparePassword(password))) {
             return res.render("auth/QuickLab_LogIn", { error: "Invalid ID number or password." });
         }
 
-        if (user.account_locked_until && user.account_locked_until > Date.now()) {
-            return res.render("auth/QuickLab_LogIn", { error: "Account is locked. Try again later." });
-        }
-
-        const isMatch = await user.comparePassword(password);
-
-        if (!isMatch) {
-            user.failed_login_attempts += 1;
-            if (user.failed_login_attempts >= 5) {
-                user.account_locked_until = new Date(Date.now() + 15 * 60000);
-            }
-            await user.save();
-            await logActivity(req, "AUTH", "FAILURE", `Failed login attempt for ID: ${idNumber}`);
-            return res.render("auth/QuickLab_LogIn", { error: "Invalid ID number or password." });
-        }
-
-        // successful login
-        user.failed_login_attempts = 0;
-        user.account_locked_until = null;
-
-        // capture previous last_login before overwriting 
-        const previousLogin = user.last_login;
-
-        user.last_login = new Date();
-        await user.save();
-
-        await logActivity(req, "AUTH", "SUCCESS", `User logged in successfully (ID: ${idNumber})`);
-
+        // Set session duration based on remember me
         if (rememberMe) {
-            req.session.cookie.maxAge = 21 * 24 * 60 * 60 * 1000;
+            req.session.cookie.maxAge = 21 * 24 * 60 * 60 * 1000; // 3 weeks
         } else {
-            req.session.cookie.expires = false;
+            req.session.cookie.expires = false; // Session cookie only
         }
 
         req.session.user = {
@@ -70,295 +39,56 @@ exports.login = async (req, res) => {
             description: user.description,
             avatar: user.avatar,
             isAdmin: user.isAdmin,
-            role: user.role,
             darkMode: user.darkMode,
             isHidden: user.isHidden
         };
 
-        // setting the flash (for last login)
-        req.session.flash = {
-            lastLogin: previousLogin
-                ? `Last login: ${previousLogin.toLocaleString()}`
-                : "Welcome! This is your first login."
-        };
-
-        if (user.isAdmin || user.role === 'Admin') {
+        if (user.isAdmin) {
             return res.redirect("/adminMainmenu");
         }
         res.redirect("/mainmenu");
-
     } catch (err) {
         console.error("Login error:", err);
         res.render("auth/QuickLab_LogIn", { error: "An error occurred. Please try again." });
     }
 };
 
-// SIGNUP PAGE 
 exports.showSignup = (req, res) => {
     res.render("auth/QuickLab_SignUp");
 };
 
-// SIGNUP 
 exports.signup = async (req, res) => {
     try {
-        const { idNumber, email, password, confirmPassword, firstName, middleName, lastName, college, courseCode, resetQuestion, resetAnswer } = req.body;
+        console.log("SIGNUP BODY:", req.body);
+        
+        const { idNumber, email, password, confirmPassword, firstName, middleName, lastName, college, courseCode } = req.body;
 
-        //Password Validation 
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-        if (!passwordRegex.test(password)) {
-            await logActivity(req, "VALIDATION", "FAILURE", `Signup failed: Weak password (ID: ${idNumber}).`);
-            return res.render("auth/QuickLab_SignUp", {
-                error: "Password must be at least 8 characters, include an uppercase letter, a lowercase letter, and a number.",
-                oldData: req.body
-            });
-        }
-
-
-        // Confirm password match
         if (password !== confirmPassword) {
-            await logActivity(req, "VALIDATION", "FAILURE", `Signup failed: Passwords do not match (ID: ${idNumber}).`);
-            return res.render("auth/QuickLab_SignUp", {
-                error: "Passwords do not match.",
-                oldData: req.body
-            });
+            return res.render("auth/QuickLab_SignUp", { error: "Passwords do not match." });
         }
 
-        // Check if user exists
         const existing = await User.findOne({ $or: [{ idNumber }, { email }] });
         if (existing) {
-            await logActivity(req, "VALIDATION", "FAILURE", `Signup failed: Duplicate ID or email (ID: ${idNumber}).`);
-            return res.render("auth/QuickLab_SignUp", {
-                error: "ID number or email already in use.",
-                oldData: req.body
-            });
+            return res.render("auth/QuickLab_SignUp", { error: "ID number or email already in use." });
         }
 
-        // Create user
-        const salt = await bcrypt.genSalt(10);
-        const hashedAnswer = await bcrypt.hash((resetAnswer || ""), salt);
-        
-
         const newUser = new User({
-            idNumber, email, password,
-            firstName, middleName: middleName || "",
+            idNumber, email, password, firstName,
+            middleName: middleName || "",
             lastName, college, courseCode: courseCode || "",
-            course: courseCode || "",
-            resetQuestion: resetQuestion || "What is your favorite color?", // Default 
-            resetAnswer: hashedAnswer
-        });        
+            course: courseCode || ""
+        });
         await newUser.save();
 
-        await logActivity(req, "ADMIN", "SUCCESS", `New account registered: ${idNumber}`);
-
         res.redirect("/login");
-
     } catch (err) {
         console.error("Signup error:", err);
-        res.render("auth/QuickLab_SignUp", {
-            error: "An error occurred. Please try again.",
-            oldData: req.body
-        });
+        res.render("auth/QuickLab_SignUp", { error: "An error occurred. Please try again." });
     }
 };
 
-// LOGOUT 
-exports.logout = async (req, res) => {
-    if (req.session.user) {
-        await logActivity(req, "AUTH", "SUCCESS", `User logged out (ID: ${req.session.user.idNumber})`);
-    }
+exports.logout = (req, res) => {
     req.session.destroy(() => {
         res.redirect("/login");
     });
-};
-
-// CHANGE PASSWORD PAGE 
-exports.showChangePasswordPage = (req, res) => {
-    if (!req.session.user) return res.redirect("/login");
-    res.render("auth/QuickLab_ChangePassword", { sessionUser: req.session.user });
-};
-
-// CHANGE PASSWORD 
-exports.changePassword = async (req, res) => {
-    try {
-        const { currentPassword, newPassword, confirmPassword } = req.body;
-        const user = await User.findById(req.session.user._id);
-
-        // Verify current password
-        const isMatch = await user.comparePassword(currentPassword);
-        if (!isMatch) {
-            await logActivity(req, "AUTH", "FAILURE", "Password change failed: Incorrect current password.");
-            return res.render("auth/QuickLab_ChangePassword", { 
-                sessionUser: req.session.user, 
-                error: "Current password is incorrect." 
-            });
-        }
-
-        // Check if new password matches confirm password
-        if (newPassword !== confirmPassword) {
-            return res.render("auth/QuickLab_ChangePassword", { 
-                sessionUser: req.session.user, 
-                error: "New passwords do not match." 
-            });
-        }
-
-        // Complexity Check (Password regular expression)
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-        if (!passwordRegex.test(newPassword)) {
-            return res.render("auth/QuickLab_ChangePassword", { 
-                sessionUser: req.session.user, 
-                error: "Password must be at least 8 characters, include an uppercase letter, a lowercase letter, and a number." 
-            });
-        }
-
-        // Check 24-hour rule 
-        if (user.password_changed_at) {
-            const msSinceLastChange = Date.now() - user.password_changed_at.getTime();
-            const daysSinceLastChange = msSinceLastChange / (1000 * 60 * 60 * 24);
-            if (daysSinceLastChange < 1) {
-                return res.render("auth/QuickLab_ChangePassword", { 
-                    sessionUser: req.session.user, 
-                    error: "You must wait at least 24 hours before changing your password again." 
-                });
-            }
-        }
-
-        // Prevent reuse of current password
-        const isSameAsCurrent = await bcrypt.compare(newPassword, user.password);
-        if (isSameAsCurrent) {
-            await logActivity(req, "VALIDATION", "FAILURE", "Password change failed: Attempted to reuse current password.");
-            return res.render("auth/QuickLab_ChangePassword", { 
-                sessionUser: req.session.user, 
-                error: "You cannot reuse your current password. Please choose a new one." 
-            });
-        }
-
-        // Prevent reuse of previous passwords 
-        if (user.passwordHistory && user.passwordHistory.length > 0) {
-            for (const oldHash of user.passwordHistory) {
-                if (await bcrypt.compare(newPassword, oldHash)) {
-                    await logActivity(req, "VALIDATION", "FAILURE", "Password change failed: Attempted to reuse an old password.");
-                    return res.render("auth/QuickLab_ChangePassword", { 
-                        sessionUser: req.session.user, 
-                        error: "You cannot reuse a password you've used in the past. Please choose a new one." 
-                    });
-                }
-            }
-        }
-
-        // Save current password to history before hashing the new one
-        user.passwordHistory.push(user.password); 
-        
-        // Keep only the last 3 passwords to save space
-        if (user.passwordHistory.length > 3) {
-            user.passwordHistory.shift(); 
-        }
-
-        // Hash and save the new password
-        const salt = await bcrypt.genSalt(10);
-        user.password = await bcrypt.hash(newPassword, salt);
-        user.password_changed_at = new Date(); 
-        await user.save();
-
-        await logActivity(req, "AUTH", "SUCCESS", "User successfully changed their password.");
-        res.redirect("/profile"); 
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).send("Server Error");
-    }
-};
-
-// FORGET PASSWORD PAGE
-exports.showForgotPassword = (req, res) => {
-    res.render("auth/QuickLab_ForgotPassword");
-};
-
-// Verify ID and show the Question
-exports.verifySecurityQuestion = async (req, res) => {
-    try {
-        const { idNumber } = req.body;
-        const user = await User.findOne({ idNumber });
-
-        if (!user) {
-            return res.render("auth/QuickLab_ForgotPassword", { error: "ID number not found." });
-        }
-
-        // Redirect to the reset page, passing the user's ID in the URL
-        res.redirect(`/reset-password/${user._id}`);
-    } catch (err) {
-        console.error(err);
-        res.render("auth/QuickLab_ForgotPassword", { error: "An error occurred." });
-    }
-};
-
-// RESET PASSWORD PAGE
-exports.showResetPassword = async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id);
-        if (!user) return res.redirect("/forgot-password");
-
-        res.render("auth/QuickLab_ResetPassword", {
-            userId: user._id,
-            question: user.resetQuestion,
-            error: null
-        });
-    } catch (err) {
-        res.redirect("/forgot-password");
-    }
-};
-
-// Validate Answer and Reset Password
-exports.resetPassword = async (req, res) => {
-    try {
-        const { answer, newPassword, confirmPassword } = req.body;
-        const user = await User.findById(req.params.id);
-
-        if (!user) return res.redirect("/forgot-password");
-
-        // Check if passwords match
-        if (newPassword !== confirmPassword) {
-            return res.render("auth/QuickLab_ResetPassword", { userId: user._id, question: user.resetQuestion, error: "Passwords do not match." });
-        }
-
-        // Check complexity
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-        if (!passwordRegex.test(newPassword)) {
-            return res.render("auth/QuickLab_ResetPassword", { userId: user._id, question: user.resetQuestion, error: "Password must be at least 8 characters, with uppercase, lowercase, and a number." });
-        }
-
-        // Verify the Security Answer
-        const isAnswerCorrect = await bcrypt.compare(answer.toLowerCase().trim(), user.resetAnswer);
-        if (!isAnswerCorrect) {
-            await logActivity(req, "VALIDATION", "FAILURE", `Failed password reset (incorrect security answer) for ID: ${user.idNumber}`);
-            return res.render("auth/QuickLab_ResetPassword", { userId: user._id, question: user.resetQuestion, error: "Incorrect answer to the security question." });
-        }
-
-        // Check Password History 
-        for (const oldHash of user.passwordHistory) {
-            if (await bcrypt.compare(newPassword, oldHash)) {
-                return res.render("auth/QuickLab_ResetPassword", { userId: user._id, question: user.resetQuestion, error: "You cannot reuse a recent password." });
-            }
-        }
-
-        // Save old password to history
-        user.passwordHistory.push(user.password);
-        if (user.passwordHistory.length > 3) user.passwordHistory.shift();
-
-        // Set new password 
-        user.password = newPassword;
-        user.password_changed_at = new Date();
-        user.failed_login_attempts = 0; // Unlock account if it was locked
-        user.account_locked_until = null;
-        
-        await user.save();
-
-        await logActivity(req, "AUTH", "SUCCESS", `User successfully reset password via security question (ID: ${user.idNumber})`);
-        
-        // Redirect to login
-        res.redirect("/login");
-
-    } catch (err) {
-        console.error(err);
-        res.status(500).send("Server Error");
-    }
 };

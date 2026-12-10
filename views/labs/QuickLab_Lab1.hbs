@@ -377,7 +377,7 @@ function updateReservationInfo() {
     // Current selection
     if (selectedSeats.size) {
         const si  = TIME_SLOTS.indexOf(st);
-        const et  = TIME_SLOTS[Math.min(si+dur, TIME_SLOTS.length-1)];
+        const et  = TIME_SLOTS[Math.min(si+dur-1, TIME_SLOTS.length-1)];
         html += `<div style="margin-top:12px;margin-bottom:8px;"><strong style="color:#ff9800;">Current Selection:</strong></div>`;
         Array.from(selectedSeats).sort((a,b)=>a-b).forEach(sn => {
             html += `<div class="reservation-item" style="border-left-color:#ff9800;background:#fff8e1;">

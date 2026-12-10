@@ -1,16 +1,8 @@
 const User = require("../models/User");
 const Reservation = require("../models/Reservation");
-const bcrypt = require("bcrypt"); 
-const logActivity = require("../utils/auditLogger"); 
 
 exports.showProfile = async (req, res) => {
     if (!req.session.user) return res.redirect("/login");
-
-    // Redirect Managers to their own profile page
-    if (req.session.user.role === 'Manager') {
-        return res.redirect("/managerProfile");
-    }
-
     try {
         const user = await User.findById(req.session.user._id);
         const reservations = await Reservation.find({
@@ -35,26 +27,6 @@ exports.showAdminProfile = async (req, res) => {
     try {
         const user = await User.findById(req.session.user._id);
         res.render("profile/Admin_ProfileView", {
-            user,
-            fullName: user.fullName,
-            initials: user.initials
-        });
-    } catch (err) {
-        console.error(err);
-        res.status(500).send("Server error");
-    }
-};
-
-exports.showManagerProfile = async (req, res) => {
-    // Security check: Ensure they are logged in and are a Manager
-    if (!req.session.user || req.session.user.role !== 'Manager') {
-        return res.redirect("/login");
-    }
-
-    try {
-        const user = await User.findById(req.session.user._id);
-        
-        res.render("profile/Manager_ProfileView", {
             user,
             fullName: user.fullName,
             initials: user.initials
@@ -109,40 +81,15 @@ exports.toggleDarkMode = async (req, res) => {
     }
 };
 
-
-
 exports.deleteAccount = async (req, res) => {
     if (!req.session.user) return res.status(401).json({ error: "Not logged in" });
     try {
-        // Get the password from the request body
-        const { password } = req.body;
-        if (!password) {
-            return res.status(400).json({ error: "Password is required to delete account." });
-        }
-
-        const user = await User.findById(req.session.user._id);
-        if (!user) return res.status(404).json({ error: "User not found" });
-
-        // Re-authenticate: Compare provided password with the db hash
-        const isMatch = await user.comparePassword(password);
-        if (!isMatch) {
-            // Log the failure
-            await logActivity(req, "AUTH", "FAILURE", "Account deletion failed: Incorrect password.");
-            return res.status(401).json({ error: "Incorrect password. Account not deleted." });
-        }
-
-        // Proceed with deletion
         await User.findByIdAndDelete(req.session.user._id);
         await Reservation.updateMany({ user: req.session.user._id }, { status: "cancelled" });
-        
-        // Log the success
-        await logActivity(req, "AUTH", "SUCCESS", `User deleted their account (ID: ${user.idNumber}).`);
-        
         req.session.destroy(() => {
             res.json({ success: true });
         });
     } catch (err) {
-        console.error(err);
         res.status(500).json({ error: "Delete failed" });
     }
 };

@@ -19,27 +19,26 @@
 
     <form action="/signup" method="POST">
         <div class="input-group">
-            <input type="text" name="idNumber" placeholder="ID Number" required value="{{oldData.idNumber}}">
+            <input type="text" name="idNumber" placeholder="ID Number" required>
         </div>
         <div class="input-group">
-            <input type="text" name="firstName" placeholder="First Name" required value="{{oldData.firstName}}">
+            <input type="text" name="firstName" placeholder="First Name" required>
         </div>
         <div class="input-group">
-            <input type="text" name="middleName" placeholder="Middle Name (optional)" value="{{oldData.middleName}}">
+            <input type="text" name="middleName" placeholder="Middle Name (optional)">
         </div>
         <div class="input-group">
-            <input type="text" name="lastName" placeholder="Last Name" required value="{{oldData.lastName}}">
+            <input type="text" name="lastName" placeholder="Last Name" required>
         </div>
         <div class="input-group">
-            <input type="email" name="email" placeholder="DLSU Gmail" required value="{{oldData.email}}">
+            <input type="email" name="email" placeholder="DLSU Gmail" required>
         </div>
         <div class="input-group">
-            <input type="text" name="college" placeholder="College" required value="{{oldData.college}}">
+            <input type="text" name="college" placeholder="College" required>
         </div>
         <div class="input-group">
-            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required value="{{oldData.courseCode}}">
+            <input type="text" name="courseCode" placeholder="Course Code (e.g. BS-CS)" required>
         </div>
-
         <div class="input-group">
             <input type="password" name="password" placeholder="Password" required>
         </div>
@@ -47,21 +46,7 @@
             <input type="password" name="confirmPassword" placeholder="Confirm Password" required>
         </div>
 
-        <h3 style="margin-top: 20px; color: #333;">Security Question</h3>
-        <div class="input-group">
-            <select name="resetQuestion" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc;">
-                <option value="" disabled selected>Select a security question...</option>
-                <option value="What was the make and model of your first car?">What was the make and model of your first car?</option>
-                <option value="What is the name of the street you grew up on?">What is the name of the street you grew up on?</option>
-                <option value="What was the name of your first pet?">What was the name of your first pet?</option>
-            </select>
-        </div>
-        <div class="input-group">
-            <input type="text" name="resetAnswer" placeholder="Your Answer" required>
-        </div>
-        
         <button class="signup-btn" type="submit">Sign Up</button>
-
     </form>
 
     <div class="login-text">
