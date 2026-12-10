@@ -139,8 +139,7 @@
 
         <div class="footer-links">
             <a href="/mainmenu">← Back to Labs</a>
-            <div>            
-                <a href="/change-password" style = "color:#0717f7;margin-right:15px;">Change Password</a>
+            <div>
                 <a href="#" id="deleteAccountLink" style="color:#d32f2f;margin-right:15px;">Delete Account</a>
                 <a href="/logout">Log Out</a>
             </div>
@@ -249,44 +248,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // DELETE ACCOUNT
-    async function deleteAccount() {
-        // 1. Prompt the user for their password
-        const password = prompt("SECURITY CHECK: Please enter your password to confirm account deletion.\n\nWARNING: This action cannot be undone.");
-        
-        // If they click "Cancel", stop the process
-        if (password === null) return; 
-        
-        if (!password.trim()) {
-            alert("Password cannot be empty. Account not deleted.");
-            return;
-        }
-
-        // 2. Send the password to the backend
+    document.getElementById("deleteAccountLink").addEventListener("click", async (e) => {
+        e.preventDefault();
+        if (!confirm("Are you sure you want to permanently delete your account? This cannot be undone.")) return;
         try {
-            const res = await fetch("/profile/delete", { 
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ password: password }) 
-            });
-            
+            const res = await fetch("/profile/delete", { method: "POST" });
             const data = await res.json();
-            
-            if (data.success) {
-                alert("Your account has been successfully deleted.");
-                window.location.href = "/login";
-            } else {
-                alert(data.error || "Failed to delete account.");
-            }
-        } catch (err) {
-            alert("A server error occurred. Please try again.");
-        }
-    }
-    document.getElementById("deleteAccountLink").addEventListener("click", (e) => {
-        e.preventDefault(); // Prevents the page from jumping to the top
-        deleteAccount();    // Calls your function that asks for the password
+            if (data.success) window.location.href = "/login";
+            else showToast("Delete failed.", "error");
+        } catch(e) { showToast("Error.", "error"); }
     });
-
- 
 
     function showToast(msg, type="info") {
         const n = document.createElement("div");

@@ -32,18 +32,15 @@ async function seed() {
 
         const hashedPw  = await bcrypt.hash("password123", 10);
         const adminPw   = await bcrypt.hash("admin123", 10);
-        const hashedAnswer = await bcrypt.hash("whitey", 10);
 
-        // USERS 
+        // --- USERS ---
         const users = await User.insertMany([
             {
                 idNumber: "12012345", email: "juan.delacruz@dlsu.edu.ph",
                 password: hashedPw, firstName: "Juan", middleName: "Santos",
                 lastName: "Dela Cruz", college: "College of Computer Studies",
                 course: "Bachelor of Science in Computer Science", courseCode: "BS-CS",
-                description: "CS student passionate about software development.", isAdmin: false,
-                resetAnswer: hashedAnswer, resetQuestion: "What is the name of your first pet?"
-
+                description: "CS student passionate about software development.", isAdmin: false
             },
             {
                 idNumber: "12012346", email: "maria.santos@dlsu.edu.ph",
@@ -96,20 +93,11 @@ async function seed() {
                 description: "Math major, data science enthusiast.", isAdmin: false
             },
             {
-                idNumber: "12010001", email: "manager@dlsu.edu.ph",
-                password: hashedPw, firstName: "Quicklab", middleName: "",
-                lastName: "Manager", college: "College of Computer Studies",
-                course: "Lab Manager", courseCode: "Manager",
-                description: "Lab manager for QuickLab.",
-                isAdmin: false,
-                role: "Manager"
-            },
-            {
                 idNumber: "00000000", email: "quicklab_admin@dlsu.edu.ph",
                 password: adminPw, firstName: "Quicklab", middleName: "",
                 lastName: "Admin", college: "Administration",
                 course: "Lab Technician", courseCode: "ADMIN",
-                description: "QuickLab System Administrator.", isAdmin: true, role: "Admin"
+                description: "QuickLab system administrator.", isAdmin: true
             }
         ]);
         console.log(`Seeded ${users.length} users.`);
@@ -225,7 +213,6 @@ async function seed() {
         console.log("  Student: 12012347 / password123  (Pedro Reyes)");
         console.log("  Student: 12012350 / password123  (Sofia Lim - hidden profile)");
         console.log("  Admin:   00000000 / admin123");
-        console.log("  Manager: 00000001 / manager123");
         console.log("\nMaintenance seats:");
         console.log("  Lab 1: Seats A03, A09");
         console.log("  Lab 2: Seat B06");

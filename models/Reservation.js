@@ -28,11 +28,11 @@ const reservationSchema = new mongoose.Schema({
 });
  
 // Auto-compute endTime before saving
-reservationSchema.pre("save", function () { 
+reservationSchema.pre("save", function (next) {
     const startIdx = TIME_SLOTS.indexOf(this.startTime);
-    const endIdx = startIdx + this.duration;
+    const endIdx = startIdx + this.duration - 1;
     this.endTime = TIME_SLOTS[Math.min(endIdx, TIME_SLOTS.length - 1)];
-    
+    next();
 });
  
 reservationSchema.set("toJSON", { virtuals: true });
