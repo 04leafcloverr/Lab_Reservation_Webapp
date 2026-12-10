@@ -5,7 +5,7 @@ const path = require("path");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const hbs = require("hbs");
- 
+
 const app = express();
  
 // View engine
@@ -61,6 +61,9 @@ app.use("/", labRoutes);
  
 const reservationRoutes = require("./routes/reservationRoutes");
 app.use("/", reservationRoutes);
+
+const adminRoutes = require('./routes/adminRoutes');
+app.use("/", adminRoutes);
  
 // MongoDB connection
 mongoose.connect("mongodb://127.0.0.1:27017/quicklab")

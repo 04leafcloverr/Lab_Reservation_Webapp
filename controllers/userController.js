@@ -139,7 +139,11 @@ exports.createTechnician = async (req, res) => {
         const { idNumber, email, password, firstName, lastName, college, course } = req.body;
         const existing = await User.findOne({ $or: [{ idNumber }, { email }] });
         if (existing) return res.status(400).json({ message: "User exists" });
-        const tech = new User({ idNumber, email, password, firstName, lastName, college, course, isAdmin: true });
+        const tech = new User({ idNumber, email, password, firstName, lastName, college, course, 
+            isAdmin: false, 
+            role: 'Manager'
+        });
+
         await tech.save();
         res.status(201).json(tech);
     } catch (err) {
@@ -149,14 +153,22 @@ exports.createTechnician = async (req, res) => {
 };
 
 exports.deleteAnyUser = async (req, res) => {
-    if (!req.session.user || !req.session.user.isAdmin) return res.status(403).json({ error: "Unauthorized" });
-    try {
-        const userId = req.params.id;
-        await Reservation.deleteMany({ user: userId });
-        await User.findByIdAndDelete(userId);
-        res.json({ message: "User deleted" });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Server error" });
+    const isAdmin = req.session.user?.isAdmin;
+    const isManager = req.session.user?.role === 'Manager';
+
+    if (!isAdmin && !isManager) return res.status(403).json({ error: "Unauthorized" });
+
+    const userId = req.params.id;
+    const target = await User.findById(userId);
+    if (!target) return res.status(404).json({ message: "User not found" });
+
+    // Managers can only delete students, not other Managers or Admins
+    if (isManager && !isAdmin && target.role !== 'Student') {
+        return res.status(403).json({ error: "Managers can only delete students." });
     }
+
+    await Reservation.deleteMany({ user: userId });
+    await User.findByIdAndDelete(userId);
+    await logActivity(req, "ADMIN", "SUCCESS", `${isManager ? 'Manager' : 'Admin'} deleted user ${target.idNumber}.`);
+    res.json({ message: "User deleted" });
 };
