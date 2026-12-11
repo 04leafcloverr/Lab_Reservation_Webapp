@@ -154,10 +154,9 @@ exports.createTechnician = async (req, res) => {
 };
 
 exports.deleteAnyUser = async (req, res) => {
-    const isAdmin = req.session.user?.isAdmin;
-    const isManager = req.session.user?.role === 'Manager';
-
-    if (!isAdmin && !isManager) return res.status(403).json({ error: "Unauthorized" });
+    if (!req.session.user?.isAdmin) {
+        return res.status(403).json({ error: "Unauthorized" });
+    }
 
     const userId = req.params.id;
     const target = await User.findById(userId);
@@ -170,6 +169,6 @@ exports.deleteAnyUser = async (req, res) => {
 
     await Reservation.deleteMany({ user: userId });
     await User.findByIdAndDelete(userId);
-    await logActivity(req, "ADMIN", "SUCCESS", `${isManager ? 'Manager' : 'Admin'} deleted user ${target.idNumber}.`);
+    await logActivity(req, "ADMIN", "SUCCESS", `Admin deleted user ${target.idNumber}.`);
     res.json({ message: "User deleted" });
 };

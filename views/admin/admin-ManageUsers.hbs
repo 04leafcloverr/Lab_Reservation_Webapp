@@ -88,6 +88,7 @@
                     <th>College</th>
                     <th>Role</th>
                     <th>Status</th>
+                    <th>Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -113,10 +114,26 @@
                             <span style="color: #2d8f45; font-weight: bold;">Active</span>
                         {{/if}}
                     </td>
+                    <td>
+                        <details>
+                            <summary>Edit</summary>
+                            <form class="account-edit" method="post" data-user-id="{{this._id}}">
+                                <label>First name <input name="firstName" value="{{this.firstName}}" required></label><br>
+                                <label>Last name <input name="lastName" value="{{this.lastName}}" required></label><br>
+                                <label>Email <input type="email" name="email" value="{{this.email}}" required></label><br>
+                                <label>College <input name="college" value="{{this.college}}" required></label><br>
+                                <label>Current Admin password
+                                    <input type="password" name="currentPassword" autocomplete="current-password" required>
+                                </label><br>
+                                <button type="submit">Save changes</button>
+                                <p class="account-edit-message" role="status"></p>
+                            </form>
+                        </details>
+                    </td>
                 </tr>
                 {{else}}
                 <tr>
-                    <td colspan="6" style="text-align: center; padding: 30px; color: #999;">No users found.</td>
+                    <td colspan="7" style="text-align: center; padding: 30px; color: #999;">No users found.</td>
                 </tr>
                 {{/each}}
             </tbody>
@@ -126,3 +143,37 @@
 
 <link rel="stylesheet" href="/css/adminMainmenu.css">
 <link rel="stylesheet" href="/css/darkmode.css">
+
+<script>
+document.querySelectorAll(".account-edit").forEach(form => {
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const button = form.querySelector("button");
+        const message = form.querySelector(".account-edit-message");
+        button.disabled = true;
+        message.textContent = "";
+
+        try {
+            const response = await fetch(`/api/admin/users/${form.dataset.userId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(Object.fromEntries(new FormData(form)))
+            });
+            const result = await response.json();
+
+            if (!response.ok) {
+                message.textContent = result.error || "Could not save changes.";
+                return;
+            }
+
+            location.reload();
+        } catch {
+            message.textContent = "Could not save changes. Please try again.";
+        } finally {
+            form.elements.currentPassword.value = "";
+            button.disabled = false;
+        }
+    });
+});
+</script>
