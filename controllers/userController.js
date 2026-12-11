@@ -162,11 +162,6 @@ exports.deleteAnyUser = async (req, res) => {
     const target = await User.findById(userId);
     if (!target) return res.status(404).json({ message: "User not found" });
 
-    // Managers can only delete students, not other Managers or Admins
-    if (isManager && !isAdmin && (target.role !== 'Student' || target.isAdmin)) {
-        return res.status(403).json({ error: "Managers can only delete students." });
-    }
-
     await Reservation.deleteMany({ user: userId });
     await User.findByIdAndDelete(userId);
     await logActivity(req, "ADMIN", "SUCCESS", `Admin deleted user ${target.idNumber}.`);
