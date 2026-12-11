@@ -4,7 +4,7 @@ QuickLab is a web application for reserving computer lab seats. It provides sepa
 
 ## Local setup on Windows
 
-1. Open PowerShell in the project folder, where `app.js` is located. Make sure Node.js and a local MongoDB server are running or available. QuickLab uses `mongodb://127.0.0.1:27017/quicklab` by default.
+1. Install Node.js 20.19.0 or later, start MongoDB locally, and open PowerShell in the folder containing `app.js`. QuickLab uses `mongodb://127.0.0.1:27017/quicklab` by default.
 2. Install the project dependencies.
 
    ```powershell
@@ -30,15 +30,21 @@ QuickLab is a web application for reserving computer lab seats. It provides sepa
 
 These credentials apply to accounts created by `models/seed.js`. Use them only for local testing. The spare student starts unlocked so you can demonstrate the lockout.
 
-| Role | Login ID | Demo password |
-| --- | --- | --- |
-| Administrator | `00000000` | `admin123` |
-| Manager | `12010001` | `manager123` |
-| Student | `12012345` | `password123` |
-| Spare student for lockout testing | `12012346` | `password123` |
+| Role | Account | Login ID | Demo password |
+| --- | --- | --- | --- |
+| Administrator | QuickLab Admin | `00000000` | `admin123` |
+| Manager | QuickLab Manager | `12010001` | `manager123` |
+| Student | Juan Dela Cruz | `12012345` | `Password123` |
+| Student | Maria Santos | `12012346` | `Password123` |
+| Student | Pedro Reyes | `12012347` | `Password123` |
+| Student | Ana Garcia | `12012348` | `Password123` |
+| Student | Carlos Mendoza | `12012349` | `Password123` |
+| Student | Sofia Lim (hidden profile) | `12012350` | `Password123` |
+| Student | Miguel Cruz | `12012351` | `Password123` |
+| Student | Elena Torres | `12012352` | `Password123` |
 
 ## Demo pages
 
-- Students and Managers start at [the main menu](http://localhost:3000/mainmenu).
-- Managers can open [Manage Reservations](http://localhost:3000/manager/reservations).
-- Administrators can open [the Admin menu](http://localhost:3000/adminMainmenu) and [System Audit Logs](http://localhost:3000/admin/logs).
+- Students start at `/mainmenu` to view labs and manage their own reservations.
+- Managers start at `/managerMainMenu`. They can open **Manage Reservations** and **View Students**, where the student list is read-only.
+- Administrators start at `/adminMainmenu`. They can open **Manage Users** to edit account details and **System Audit Logs** to view audit entries.
