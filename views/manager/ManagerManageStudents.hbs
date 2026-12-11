@@ -1,17 +1,5 @@
 {{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
 
-<!-- Password Modal -->
-<div id="passwordModal" class="auth-modal" style="display:none;position:fixed;z-index:9999;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);align-items:center;justify-content:center;">
-    <div style="background:white;padding:30px;border-radius:10px;width:350px;text-align:center;">
-        <h3 style="margin-top:0;color:#333;">Authorization Required</h3>
-        <p style="color:#666;font-size:14px;margin-bottom:10px;">Enter your password to delete this student.</p>
-        <input type="password" id="authPasswordInput" placeholder="Enter current password" style="width:100%;padding:10px;margin:15px 0;border:1px solid #ccc;border-radius:5px;box-sizing:border-box;">
-        <div style="display:flex;justify-content:space-between;gap:10px;">
-            <button onclick="closeAuthModal()" style="flex:1;padding:10px;border:none;border-radius:5px;cursor:pointer;font-weight:bold;background:#e0e0e0;color:#333;">Cancel</button>
-            <button onclick="submitAuthModal()" style="flex:1;padding:10px;border:none;border-radius:5px;cursor:pointer;font-weight:bold;background:#d32f2f;color:white;">Delete</button>
-        </div>
-    </div>
-</div>
 
 <div class="header">
     <div class="header-left">
@@ -26,8 +14,8 @@
 </div>
 
 <div class="main-container" style="display:block;max-width:1200px;margin:40px auto;padding:35px;">
-    <h2 style="color:#333;margin-bottom:8px;">Manage Students</h2>
-    <p style="color:#666;margin-bottom:20px;">As a <strong>Manager</strong>, you can delete student accounts. You cannot delete other Managers or Admins.</p>
+    <h2 style="color:#333;margin-bottom:8px;">View Students</h2>
+    <p style="color:#666;margin-bottom:20px;">As a <strong>Manager</strong>, you can view student accounts.</p>
 
     {{#if students.length}}
     <table style="width:100%;border-collapse:collapse;background:white;box-shadow:0 2px 8px rgba(0,0,0,0.08);border-radius:8px;overflow:hidden;">
@@ -37,7 +25,6 @@
                 <th style="padding:12px;text-align:left;">Name</th>
                 <th style="padding:12px;text-align:left;">Email</th>
                 <th style="padding:12px;text-align:left;">College</th>
-                <th style="padding:12px;text-align:center;">Action</th>
             </tr>
         </thead>
         <tbody>
@@ -47,12 +34,6 @@
                 <td style="padding:10px;">{{this.firstName}} {{this.lastName}}</td>
                 <td style="padding:10px;">{{this.email}}</td>
                 <td style="padding:10px;">{{this.college}}</td>
-                <td style="padding:10px;text-align:center;">
-                    <button onclick="promptDelete('{{this._id}}', '{{this.firstName}} {{this.lastName}}')"
-                        style="background:#d32f2f;color:white;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:bold;">
-                        Delete
-                    </button>
-                </td>
             </tr>
             {{/each}}
         </tbody>
@@ -65,53 +46,3 @@
 </div>
 
 <link rel="stylesheet" href="/css/adminMainmenu.css">
-
-<script>
-let currentUserId = null;
-let currentUserName = null;
-
-function promptDelete(id, name) {
-    if (!confirm(`Delete account for ${name}? This cannot be undone.`)) return;
-    currentUserId = id;
-    currentUserName = name;
-    document.getElementById('authPasswordInput').value = '';
-    document.getElementById('passwordModal').style.display = 'flex';
-    document.getElementById('authPasswordInput').focus();
-}
-
-function closeAuthModal() {
-    document.getElementById('passwordModal').style.display = 'none';
-    currentUserId = null;
-}
-
-async function submitAuthModal() {
-    const password = document.getElementById('authPasswordInput').value;
-    if (!password) { alert("Password cannot be empty."); return; }
-
-    const btn = document.querySelector('#passwordModal button:last-child');
-    btn.textContent = "Deleting...";
-    btn.disabled = true;
-
-    try {
-        const res = await fetch(`/admin/user/${currentUserId}`, {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ currentPassword: password })
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-            alert(`${currentUserName} has been deleted.`);
-            location.reload();
-        } else {
-            alert(data.error || "Failed to delete.");
-            btn.textContent = "Delete";
-            btn.disabled = false;
-        }
-    } catch (err) {
-        alert("Server error.");
-        btn.textContent = "Delete";
-        btn.disabled = false;
-    }
-}
-</script>

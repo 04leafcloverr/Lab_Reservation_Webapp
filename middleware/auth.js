@@ -32,7 +32,10 @@ exports.reauthenticate = (field = 'currentPassword') => async (req,res,next) => 
   try {
     const password = req.body?.[field];
     if (typeof password !== 'string' || !password.length || Buffer.byteLength(password)>72) return res.status(400).json({error:'Current password required'});
-    if (!req.authUser || !await req.authUser.comparePassword(password)) return res.status(403).json({error:'Incorrect current password'});
+    if (!req.authUser || !(await req.authUser.comparePassword(password))) {
+        await logActivity(req, "AUTH", "FAILURE", "Current password verification failed.");
+        return res.status(403).json({ error: "Incorrect current password" });
+    }
     next();
   } catch { return res.status(503).json({error:'Reauthentication unavailable'}); }
 };

@@ -13,7 +13,7 @@ router.get("/me", requireAuth, userController.getMyProfile);
 router.put("/update-profile", requireAuth, v.validate("body", {...v.profile}), userController.updateProfile);
 router.delete("/me", requireAuth, reauthenticate(), userController.deleteMyAccount);
 router.post("/admin/technician", requireAdmin, v.validate("body", {...v.identity,password:v.strong,course:v.name}), reauthenticate(), userController.createTechnician);
-router.delete("/admin/user/:id", requireManager, v.validate("params", {id:v.id}), reauthenticate(), userController.deleteAnyUser);
+router.delete("/admin/user/:id", requireAdmin, v.validate("params", {id:v.id}), reauthenticate(), userController.deleteAnyUser);
  
 module.exports = router;
  

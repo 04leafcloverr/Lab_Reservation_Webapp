@@ -221,10 +221,10 @@ async function seed() {
 
         console.log("\n=== SEED COMPLETE ===");
         console.log("Login credentials:");
-        console.log("  Student: 12012345 / password123  (Juan Dela Cruz)");
-        console.log("  Student: 12012346 / password123  (Maria Santos)");
-        console.log("  Student: 12012347 / password123  (Pedro Reyes)");
-        console.log("  Student: 12012350 / password123  (Sofia Lim - hidden profile)");
+        console.log("  Student: 12012345 / Password123  (Juan Dela Cruz)");
+        console.log("  Student: 12012346 / Password123  (Maria Santos)");
+        console.log("  Student: 12012347 / Password123  (Pedro Reyes)");
+        console.log("  Student: 12012350 / Password123  (Sofia Lim - hidden profile)");
         console.log("  Admin:   00000000 / admin123");
         console.log("  Manager: 12010001 / manager123");
         console.log("\nMaintenance seats:");
