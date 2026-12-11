@@ -1,13 +1,76 @@
+<style>
+    .auth-modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        align-items: center;
+        justify-content: center;
+    }
+    .auth-modal-content {
+        background-color: white;
+        padding: 30px;
+        border-radius: 10px;
+        width: 350px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        text-align: center;
+    }
+    .auth-modal-content h3 {
+        margin-top: 0;
+        color: #333;
+    }
+    .auth-modal-content input {
+        width: 100%;
+        padding: 10px;
+        margin: 15px 0;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        box-sizing: border-box;
+    }
+    .auth-modal-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .auth-modal-actions button {
+        flex: 1;
+        padding: 10px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    .btn-auth-cancel { background-color: #e0e0e0; color: #333; }
+    .btn-auth-submit { background-color: #2d8f45; color: white; }
+</style>
+
+<!-- Password Modal -->
+<div id="passwordModal" class="auth-modal">
+    <div class="auth-modal-content">
+        <h3>Authorization Required</h3>
+        <p style="color:#666; font-size:14px; margin-bottom:10px;">Please enter your password to confirm this action.</p>
+        <input type="password" id="authPasswordInput" placeholder="Enter current password" autocomplete="new-password">
+        <div class="auth-modal-actions">
+            <button class="btn-auth-cancel" onclick="closeAuthModal()">Cancel</button>
+            <button class="btn-auth-submit" onclick="submitAuthModal()">Confirm</button>
+        </div>
+    </div>
+</div>
+
 <div class="header">
     <div class="header-left">
-        <a href="/mainmenu" class="logo">
+        <a href="/managerMainMenu" class="logo">
             <div class="logo-image">
                 <img src="/images/logo.png" alt="QuickLab Logo">
             </div>
         </a>
     </div>
     <div style="display:flex;align-items:center;gap:16px;">
-        <a href="/mainmenu" style="color:white;text-decoration:none;font-weight:bold;">Back to Menu</a>
+        <a href="/managerMainMenu" style="color:white;text-decoration:none;font-weight:bold;">Back to Menu</a>
         <a href="/logout" style="color:white;text-decoration:none;font-weight:bold;">Log Out</a>
     </div>
 </div>
@@ -51,7 +114,7 @@
                 <td style="padding:10px;">{{date}}</td>
                 <td style="padding:10px;">{{startTime}} – {{endTime}}</td>
                 <td style="padding:10px;text-align:center;">
-                    <button onclick="cancelReservation('{{_id}}')"
+                    <button onclick="promptCancel('{{_id}}')"
                         style="background:#b82e40;color:white;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:bold;">
                         Cancel
                     </button>
@@ -70,15 +133,61 @@
 <link rel="stylesheet" href="/css/adminMainmenu.css">
 
 <script>
-async function cancelReservation(id) {
+let currentActionUrl = null;
+let currentActionOptions = null;
+
+function promptCancel(id) {
     if (!confirm("Cancel this reservation? The student will be notified.")) return;
-    const res = await fetch(`/api/reservations/${id}`, { method: "DELETE" });
-    const data = await res.json();
-    if (data.success) {
-        alert("Reservation cancelled.");
-        location.reload();
-    } else {
-        alert(data.error || "Failed to cancel.");
+    
+    // Set up the fetch details
+    currentActionUrl = `/api/reservations/${id}`;
+    currentActionOptions = { method: "DELETE" };
+    
+    // Show custom modal
+    document.getElementById('authPasswordInput').value = '';
+    document.getElementById('passwordModal').style.display = 'flex';
+    document.getElementById('authPasswordInput').focus();
+}
+
+function closeAuthModal() {
+    document.getElementById('passwordModal').style.display = 'none';
+    currentActionUrl = null;
+    currentActionOptions = null;
+}
+
+async function submitAuthModal() {
+    const password = document.getElementById('authPasswordInput').value;
+    if (!password) {
+        alert("Password cannot be empty.");
+        return;
+    }
+
+    // Temporarily disable button to prevent double-clicks
+    const btn = document.querySelector('.btn-auth-submit');
+    btn.textContent = "Verifying...";
+    btn.disabled = true;
+
+    try {
+        const options = currentActionOptions;
+        // Inject the password into the JSON body
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify({ currentPassword: password });
+
+        const res = await fetch(currentActionUrl, options);
+        const data = await res.json();
+        
+        if (data.success) {
+            alert("Reservation cancelled.");
+            location.reload();
+        } else {
+            alert(data.error || "Failed to cancel.");
+            btn.textContent = "Confirm";
+            btn.disabled = false;
+        }
+    } catch (err) {
+        alert("Server error occurred.");
+        btn.textContent = "Confirm";
+        btn.disabled = false;
     }
 }
 </script>

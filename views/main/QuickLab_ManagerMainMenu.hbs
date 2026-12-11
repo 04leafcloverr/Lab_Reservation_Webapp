@@ -2,85 +2,130 @@
 
 <div class="header">
     <div class="header-left">
-        <a href="/adminMainmenu" class="logo">
+        <a href="/managerMainMenu" class="logo">
             <div class="logo-image">
                 <img src="/images/logo.png" alt="QuickLab Logo">
             </div>
         </a>
-    </div>
-    <div style="display:flex;align-items:center;gap:16px;">
         
-        <a href="/admin/logs" style="background-color: #f9f9f9; color: #2d8f45; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; transition: 0.2s;">
-            System Logs
-        </a>
+        <!-- ADDED: Search Bar -->
+        <form action="/manager/reservations" method="GET" class="search-bar" style="margin-left: 20px;">
+            <input type="text" name="search" placeholder="Search users...">
+        </form>
+    </div>
 
-        <a href="/adminProfile" class="profile-link" title="Profile">
+    <div style="display:flex;align-items:center;gap:20px;">
+        <a href="/managerProfile" class="profile-link" title="Profile">
             <div class="profile-icon">{{sessionUser.initials}}</div>
         </a>
-        <a href="/logout" style="color:white;text-decoration:none;font-weight:bold;">Log Out</a>
+        <a href="/logout" style="color:white;text-decoration:none;font-weight:bold;margin-left:10px;">Log Out</a>
     </div>
 </div>
 
-<div class="main-container">
-    <div class="labs-section">
-        <div class="labs-grid">
-            <a href="/adminLab1" class="lab-card">
-                <div class="lab-image">
-                    <div class="computer-setup">
-                        <div class="tower"></div>
-                        <div class="monitor"></div>
+<div class="main-container" style="flex-direction: column; gap: 0;">
+
+    <!-- TOP ROW: Action Cards (Left) and Date (Right) -->
+    <div class="manager-top-row">
+        
+        <!-- Left side: Action Card -->
+        <div class="manager-top-left" style="display: flex; flex-direction: column; gap: 15px; width: 100%;">
+            
+            <a href="/manager/reservations" style="text-decoration: none; width: 100%;">
+                <div class="manage-res-card">
+                    <div class="manage-res-icon" style="background-color: #2d8f45;">
+                        {{sessionUser.initials}}
                     </div>
-                    <div class="keyboard"></div>
-                </div>
-                <div class="lab-title">Lab 1</div>
-            </a>
-            <a href="/adminLab2" class="lab-card">
-                <div class="lab-image">
-                    <div class="computer-setup">
-                        <div class="tower"></div>
-                        <div class="monitor"></div>
+                    <div>
+                        <div style="font-weight: bold; color: #2d8f45; font-size: 24px; margin-bottom: 5px;">Manage Reservations</div>
+                        <div style="font-size: 16px; color: #666;">View and cancel any student reservation</div>
                     </div>
-                    <div class="keyboard"></div>
                 </div>
-                <div class="lab-title">Lab 2</div>
             </a>
-            <a href="/adminLab3" class="lab-card">
-                <div class="lab-image">
-                    <div class="computer-setup">
-                        <div class="tower"></div>
-                        <div class="monitor"></div>
+
+            <a href="/manager/manage-students" style="text-decoration: none; width: 100%;">
+                <div class="manage-res-card">
+                    <div class="manage-res-icon" style="background-color: #d32f2f;">
+                        {{sessionUser.initials}}
                     </div>
-                    <div class="keyboard"></div>
+                    <div>
+                        <div style="font-weight: bold; color: #d32f2f; font-size: 24px; margin-bottom: 5px;">Manage Students</div>
+                        <div style="font-size: 16px; color: #666;">View and delete student accounts</div>
+                    </div>
                 </div>
-                <div class="lab-title">Lab 3</div>
             </a>
+
+        </div>
+
+        <!-- Right side: Date Widget -->
+        <div class="manager-top-right">
+            <div class="date-widget">
+                <div class="date-label">The date today is</div>
+                <div class="date-display" id="dateDisplay"></div>
+            </div>
         </div>
     </div>
 
-    <div class="sidebar">
-        <div class="date-widget">
-            <div class="date-label">The date today is</div>
-            <div class="date-display" id="dateDisplay"></div>
+    <!-- BOTTOM ROW: Labs (Left) and Stats (Right) -->
+    <div class="manager-bottom-row">
+        
+        <!-- Left side: Labs Grid -->
+        <div class="labs-section">
+            <div class="labs-grid">
+                <!-- CHANGED: Links now go to /managerLab1, 2, 3 -->
+                <a href="/managerLab1" class="lab-card">
+                    <div class="lab-image">
+                        <div class="computer-setup">
+                            <div class="tower"></div>
+                            <div class="monitor"></div>
+                        </div>
+                        <div class="keyboard"></div>
+                    </div>
+                    <div class="lab-title">Lab 1</div>
+                </a>
+                <a href="/managerLab2" class="lab-card">
+                    <div class="lab-image">
+                        <div class="computer-setup">
+                            <div class="tower"></div>
+                            <div class="monitor"></div>
+                        </div>
+                        <div class="keyboard"></div>
+                    </div>
+                    <div class="lab-title">Lab 2</div>
+                </a>
+                <a href="/managerLab3" class="lab-card">
+                    <div class="lab-image">
+                        <div class="computer-setup">
+                            <div class="tower"></div>
+                            <div class="monitor"></div>
+                        </div>
+                        <div class="keyboard"></div>
+                    </div>
+                    <div class="lab-title">Lab 3</div>
+                </a>
+            </div>
         </div>
 
-        <div class="stats-widget">
-            <div class="stats-title">Today's Stats</div>
-            <div class="stats-list">
-                <div class="stat-item">
-                    <div class="stat-label">Total Reservations Today</div>
-                    <div class="stat-value" id="totalReservations">—</div>
-                </div>
-                <div class="stat-item">
-                    <div class="stat-label">Lab 1 Occupied</div>
-                    <div class="stat-value" id="lab1Occupied">—</div>
-                </div>
-                <div class="stat-item">
-                    <div class="stat-label">Lab 2 Occupied</div>
-                    <div class="stat-value" id="lab2Occupied">—</div>
-                </div>
-                <div class="stat-item">
-                    <div class="stat-label">Lab 3 Occupied</div>
-                    <div class="stat-value" id="lab3Occupied">—</div>
+        <!-- Right side: Stats Widget -->
+        <div class="sidebar">
+            <div class="stats-widget">
+                <div class="stats-title">Today's Stats</div>
+                <div class="stats-list">
+                    <div class="stat-item">
+                        <div class="stat-label">Total Reservations Today</div>
+                        <div class="stat-value" id="totalReservations">—</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Lab 1 Occupied</div>
+                        <div class="stat-value" id="lab1Occupied">—</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Lab 2 Occupied</div>
+                        <div class="stat-value" id="lab2Occupied">—</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Lab 3 Occupied</div>
+                        <div class="stat-value" id="lab3Occupied">—</div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -89,6 +134,7 @@
 
 <link rel="stylesheet" href="/css/adminMainmenu.css">
 <link rel="stylesheet" href="/css/darkmode.css">
+
 <script>
     {{#if sessionUser.darkMode}}document.body.classList.add('dark-mode');{{/if}}
 

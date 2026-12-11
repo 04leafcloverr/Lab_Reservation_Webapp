@@ -1,4 +1,10 @@
 <script>function escapeHTML(v){return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}</script>
+
+<!-- REDIRECT MANAGERS TO THEIR DASHBOARD -->
+{{#if (eq sessionUser.role 'Manager')}}
+<script>window.location.href = "/managerMainMenu";</script>
+{{/if}}
+
 {{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
 
 <div class="header">

@@ -1,5 +1,40 @@
-<script>async function privilegedFetch(url,options){const currentPassword=prompt("Enter your current password to authorize this action:");if(currentPassword===null)return new Response(JSON.stringify({error:"Action cancelled"}),{status:400,headers:{"Content-Type":"application/json"}});return fetch(url,{...options,headers:{...options.headers,"Content-Type":"application/json"},body:JSON.stringify({...JSON.parse(options.body||"{}"),currentPassword})});}</script>
 <script>function escapeHTML(v){return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}</script>
+
+<style>
+    .auth-modal {
+        display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%;
+        background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center;
+    }
+    .auth-modal-content {
+        background-color: white; padding: 30px; border-radius: 10px; width: 350px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center;
+    }
+    .auth-modal-content h3 { margin-top: 0; color: #333; }
+    .auth-modal-content input {
+        width: 100%; padding: 10px; margin: 15px 0; border: 1px solid #ccc;
+        border-radius: 5px; box-sizing: border-box;
+    }
+    .auth-modal-actions { display: flex; justify-content: space-between; gap: 10px; }
+    .auth-modal-actions button {
+        flex: 1; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;
+    }
+    .btn-auth-cancel { background-color: #e0e0e0; color: #333; }
+    .btn-auth-submit { background-color: #2d8f45; color: white; }
+</style>
+
+<!-- Password Modal -->
+<div id="passwordModal" class="auth-modal">
+    <div class="auth-modal-content">
+        <h3>Authorization Required</h3>
+        <p style="color:#666; font-size:14px; margin-bottom:10px;">Please enter your password to confirm this action.</p>
+        <input type="password" id="authPasswordInput" placeholder="Enter current password" autocomplete="new-password">
+        <div class="auth-modal-actions">
+            <button class="btn-auth-cancel" onclick="closeAuthModal()">Cancel</button>
+            <button class="btn-auth-submit" onclick="submitAuthModal()">Confirm</button>
+        </div>
+    </div>
+</div>
+
 <div class="header">
     <div class="header-left">
         <a href="/adminMainmenu" class="logo">
@@ -94,14 +129,66 @@
 .seat-timer{font-size:10px;font-weight:bold;margin-top:2px;color:#333;text-align:center;}
 .maintenance-btn{font-size:11px;border:none;border-radius:4px;margin-top:4px;cursor:pointer;padding:2px 5px;min-width:135px;font-weight:bold;color:white;}
 </style>
+
 <script>
 const LAB_NUMBER=3,TOTAL_SEATS=12;
 const TIME_SLOTS=["07:00","07:30","08:00","08:30","09:00","09:30","10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00"];
 function getSeatLabel(n){return`C${String(n).padStart(2,"0")}`;}
 function formatTime(t){const[h,m]=t.split(":");const hr=parseInt(h);return`${hr>12?hr-12:(hr===0?12:hr)}:${m} ${hr>=12?"PM":"AM"}`;}
+
 let allReservations=[],maintenanceSeats=[],selectedSeats=new Set();
+
+// --- SECURE PASSWORD MODAL LOGIC ---
+let currentActionUrl = null;
+let currentActionOptions = null;
+
+async function privilegedFetch(url, options) {
+    return new Promise((resolve, reject) => {
+        currentActionUrl = url;
+        currentActionOptions = options;
+        document.getElementById('authPasswordInput').value = '';
+        document.getElementById('passwordModal').style.display = 'flex';
+        document.getElementById('authPasswordInput').focus();
+        
+        window._resolveAuth = resolve;
+        window._rejectAuth = reject;
+    });
+}
+
+function closeAuthModal() {
+    document.getElementById('passwordModal').style.display = 'none';
+    if (window._rejectAuth) window._rejectAuth(new Response(JSON.stringify({error:"Action cancelled"}), {status:400, headers:{"Content-Type":"application/json"}}));
+    currentActionUrl = null; currentActionOptions = null;
+}
+
+async function submitAuthModal() {
+    const password = document.getElementById('authPasswordInput').value;
+    if (!password) { alert("Password cannot be empty."); return; }
+
+    const btn = document.querySelector('.btn-auth-submit');
+    btn.textContent = "Verifying..."; btn.disabled = true;
+
+    try {
+        const options = currentActionOptions;
+        options.headers = { ...options.headers, "Content-Type": "application/json" };
+        options.body = JSON.stringify({ ...JSON.parse(options.body||"{}"), currentPassword: password });
+
+        const res = await fetch(currentActionUrl, options);
+        document.getElementById('passwordModal').style.display = 'none';
+        btn.textContent = "Confirm"; btn.disabled = false;
+        
+        if (window._resolveAuth) window._resolveAuth(res);
+    } catch (err) {
+        document.getElementById('passwordModal').style.display = 'none';
+        btn.textContent = "Confirm"; btn.disabled = false;
+        if (window._rejectAuth) window._rejectAuth(err);
+    }
+}
+// -----------------------------------
+
 function minutesRemaining(date,endTime){return(new Date(`${date}T${endTime}:00`)-new Date())/60000;}
 function minutesUntilStart(date,startTime){return(new Date(`${date}T${startTime}:00`)-new Date())/60000;}
+
 async function loadData(){const date=document.getElementById("reservationDate").value;if(!date)return;const[a,c]=await Promise.all([fetch(`/api/reservations?labNumber=${LAB_NUMBER}&date=${date}`).then(r=>r.json()),fetch(`/api/maintenance?labNumber=${LAB_NUMBER}`).then(r=>r.json())]);allReservations=a;maintenanceSeats=c;}
 document.addEventListener("DOMContentLoaded",async()=>{const today=new Date().toISOString().split("T")[0];document.getElementById("reservationDate").value=today;document.getElementById("filterDate").value=today;document.getElementById("reservationDate").min=today;document.getElementById("reservationDate").max=new Date(Date.now()+7*86400000).toISOString().split("T")[0];await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();setInterval(async()=>{await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();},30000);});
 async function onDateChange(){selectedSeats.clear();await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();}
@@ -111,14 +198,29 @@ function updateTooltip(sn){const tip=document.getElementById(`seat-tooltip-${sn}
 function findReservationForSlot(sn,t){for(const r of allReservations){if(r.seatNumber!==sn)continue;const si=TIME_SLOTS.indexOf(r.startTime);if(TIME_SLOTS.indexOf(t)>=si&&TIME_SLOTS.indexOf(t)<si+r.duration)return r;}return null;}
 function isSeatAvailable(sn,st,dur){if(maintenanceSeats.includes(sn))return false;const si=TIME_SLOTS.indexOf(st);if(si+dur>TIME_SLOTS.length)return false;for(let i=0;i<dur;i++)if(findReservationForSlot(sn,TIME_SLOTS[si+i]))return false;return true;}
 function toggleSeat(sn){if(selectedSeats.has(sn)){selectedSeats.delete(sn);}else{if(selectedSeats.size>=5){showNotification("Max 5 seats.","error");return;}const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value);if(!isSeatAvailable(sn,st,dur)){showNotification("Seat not available.","error");return;}selectedSeats.add(sn);}generateSeats();updateReservationInfo();updateChartDisplay();updateButtons();}
-async function toggleMaintenance(e,sn){e.stopPropagation();const res=await privilegedFetch("/api/maintenance/toggle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({labNumber:LAB_NUMBER,seatNumber:sn})});const d=await res.json();if(d.success){await loadData();generateSeats();generateChart();updateAvailability();}else showNotification(d.error,"error");}
+
+async function toggleMaintenance(e,sn){
+    e.stopPropagation();
+    const res=await privilegedFetch("/api/maintenance/toggle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({labNumber:LAB_NUMBER,seatNumber:sn})});
+    const d=await res.json();if(d.success){await loadData();generateSeats();generateChart();updateAvailability();}else showNotification(d.error,"error");
+}
+
 function updateAvailability(){generateSeats();updateChartDisplay();updateButtons();}
 function generateChart(){const body=document.getElementById("chartBody");body.innerHTML="";const date=document.getElementById("reservationDate").value;for(let s=1;s<=TOTAL_SEATS;s++){const row=document.createElement("tr");row.innerHTML=`<td class="seat-label-cell">${getSeatLabel(s)}</td>`;TIME_SLOTS.forEach(t=>{const cell=document.createElement("td");cell.className="time-slot";cell.dataset.seat=s;cell.dataset.time=t;const res=findReservationForSlot(s,t);if(res){cell.classList.add("slot-reserved");const mr=minutesRemaining(date,res.endTime),mu=minutesUntilStart(date,res.startTime);if(mu<=0&&mr>0&&mr<=10)cell.classList.add("slot-almost-expire");}else{cell.addEventListener("click",()=>{document.getElementById("startTime").value=t;if(!selectedSeats.has(s))toggleSeat(s);updateChartDisplay();});}row.appendChild(cell);});body.appendChild(row);}}
 function updateChartDisplay(){const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value),si=TIME_SLOTS.indexOf(st);document.querySelectorAll(".time-slot:not(.slot-reserved)").forEach(c=>c.classList.remove("slot-selected"));selectedSeats.forEach(s=>{for(let i=0;i<dur;i++){const t=TIME_SLOTS[si+i];if(t){const c=document.querySelector(`[data-seat="${s}"][data-time="${t}"]`);if(c&&!c.classList.contains("slot-reserved"))c.classList.add("slot-selected");}}});}
 function updateButtons(){document.getElementById("confirmBtn").disabled=selectedSeats.size===0;document.getElementById("cancelBtn").disabled=selectedSeats.size===0;}
 function updateReservationInfo(){const div=document.getElementById("selectedSeatsInfo"),st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value),date=document.getElementById("reservationDate").value;let html="";if(allReservations.length){html+=`<div style="margin-bottom:12px;"><strong style="color:#2d8f45;">All Reservations for this Date:</strong></div>`;allReservations.forEach(r=>{html+=`<div class="reservation-item"><div class="reservation-item-header"><span class="reservation-item-seat">${escapeHTML(r.seatLabel)}</span><div style="display:flex;gap:5px;"><button class="btn-extend" onclick="adminEditSeat('${r._id}')">Edit Seat</button><button class="btn-cancel-single" onclick="adminCancel('${r._id}')">Cancel</button></div></div><div class="reservation-item-details"><strong>${escapeHTML(r.displayName)}</strong><br>${escapeHTML(r.date)} | ${formatTime(r.startTime)} - ${formatTime(r.endTime)} (${r.duration*30} min)</div></div>`;});}if(selectedSeats.size){const si=TIME_SLOTS.indexOf(st),et=TIME_SLOTS[Math.min(si+dur-1,TIME_SLOTS.length-1)];html+=`<div style="margin-top:12px;margin-bottom:8px;"><strong style="color:#ff9800;">Current Selection (Walk-in):</strong></div>`;Array.from(selectedSeats).sort((a,b)=>a-b).forEach(sn=>{html+=`<div class="reservation-item" style="border-left-color:#ff9800;background:#fff8e1;"><span class="reservation-item-seat" style="color:#f57c00;">${getSeatLabel(sn)}</span><div class="reservation-item-details">${date} | ${formatTime(st)}</div></div>`;});}if(!html)html=`<p style="text-align:center;color:#999;padding:20px;">No reservations</p>`;div.innerHTML=html;}
-async function adminEditSeat(id){const newSeat=prompt("Enter new seat number (1-12):");if(!newSeat)return;const res=await privilegedFetch(`/api/reservations/${id}/seat`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({newSeatNumber:newSeat})});const d=await res.json();if(d.success){showNotification("Seat updated.","success");await onDateChange();}else showNotification(d.error,"error");}
-async function adminCancel(id){if(!confirm("Cancel? Student will be notified."))return;const res=await privilegedFetch(`/api/reservations/${id}`,{method:"DELETE"});const d=await res.json();if(d.success){showNotification("Cancelled.","info");await onDateChange();}else showNotification(d.error,"error");}
+
+async function adminEditSeat(id){
+    const newSeat=prompt("Enter new seat number (1-12):");if(!newSeat)return;
+    const res=await privilegedFetch(`/api/reservations/${id}/seat`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({newSeatNumber:parseInt(newSeat)})});
+    const d=await res.json();if(d.success){showNotification("Seat updated.","success");await onDateChange();}else showNotification(d.error,"error");
+}
+async function adminCancel(id){
+    if(!confirm("Cancel? Student will be notified."))return;
+    const res=await privilegedFetch(`/api/reservations/${id}`,{method:"DELETE", headers:{"Content-Type":"application/json"}});
+    const d=await res.json();if(d.success){showNotification("Cancelled.","info");await onDateChange();}else showNotification(d.error,"error");
+}
 async function confirmReservation(){if(!selectedSeats.size)return;const fn=document.getElementById("stdntFN").value.trim(),ln=document.getElementById("stdntLN").value.trim(),sid=document.getElementById("stdntID").value.trim(),email=document.getElementById("stdntEmail").value.trim();if(!fn||!ln||!sid||!email){showNotification("Fill in all student details.","error");return;}const st=document.getElementById("startTime").value,dur=parseInt(document.getElementById("duration").value),date=document.getElementById("reservationDate").value;let ok=true;for(const sn of selectedSeats){const res=await fetch("/api/reservations/walkin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({labNumber:LAB_NUMBER,seatNumber:sn,date,startTime:st,duration:dur,walkInFirstName:fn,walkInLastName:ln,walkInStudentId:sid,walkInStudentEmail:email})});if(!res.ok){const d=await res.json();showNotification(`${getSeatLabel(sn)}: ${d.error}`,"error");ok=false;}}if(ok)showNotification("Walk-in reservation confirmed!","success");selectedSeats.clear();await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();}
 function cancelSelection(){selectedSeats.clear();updateReservationInfo();updateAvailability();}
 function applyFilter(){const fd=document.getElementById("filterDate").value,fst=document.getElementById("filterStartTime").value,fet=document.getElementById("filterEndTime").value;if(!fd){showNotification("Select a date.","error");return;}const si=TIME_SLOTS.indexOf(fst),ei=TIME_SLOTS.indexOf(fet);if(si>=ei){showNotification("End after start.","error");return;}const avail=[];for(let s=1;s<=TOTAL_SEATS;s++){if(maintenanceSeats.includes(s))continue;let ok=true;for(let i=si;i<ei;i++)if(findReservationForSlot(s,TIME_SLOTS[i])){ok=false;break;}if(ok)avail.push(getSeatLabel(s));}if(!avail.length)showNotification("No seats available.","info");else showNotification(`Available: ${avail.join(", ")}`,"success");}

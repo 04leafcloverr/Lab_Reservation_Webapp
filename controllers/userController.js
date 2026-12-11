@@ -35,12 +35,11 @@ exports.getUserById = async (req, res) => {
         const user = await User.findById(req.params.id);
         if (!user) return res.status(404).json({ message: "User not found" });
 
-        // Get their reservations (respect hidden status for non-admins)
         const isAdmin = req.session.user && req.session.user.isAdmin;
         const reservations = await Reservation.find({
             user: user._id,
             status: "confirmed",
-            ...(isAdmin ? {} : {isAnonymous:false})
+            ...(isAdmin ? {} : { isAnonymous: false })
         }).sort({ date: 1, startTime: 1 });
 
         res.json({
@@ -84,7 +83,6 @@ exports.getMyProfile = async (req, res) => {
     }
 };
 
-
 exports.updateProfile = async (req, res) => {
     if (!req.session.user) return res.status(401).json({ error: "Not logged in" });
     try {
@@ -111,7 +109,8 @@ exports.updateProfile = async (req, res) => {
             lastName: user.lastName
         };
 
-        res.json({success:true});
+        // Returns full user (your preference)
+        res.json(user);
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });
@@ -146,7 +145,8 @@ exports.createTechnician = async (req, res) => {
         });
 
         await tech.save();
-        res.status(201).json({success:true, id:tech._id});
+        // Returns full tech object (your preference)
+        res.status(201).json(tech);
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });

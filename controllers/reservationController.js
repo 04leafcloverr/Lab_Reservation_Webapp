@@ -10,7 +10,6 @@ const TIME_SLOTS = [
     "13:00","13:30","14:00","14:30","15:00"
 ];
 
-// GET all reservations for a specific lab and date (for seat map)
 exports.getLabReservations = async (req, res) => {
     try {
         const { labNumber, date } = req.query;
@@ -57,7 +56,6 @@ exports.getLabReservations = async (req, res) => {
     }
 };
 
-// GET maintenance seats for a lab
 exports.getMaintenanceSeats = async (req, res) => {
     try {
         const { labNumber } = req.query;
@@ -72,7 +70,6 @@ exports.getMaintenanceSeats = async (req, res) => {
     }
 };
 
-// POST create a new reservation (user)
 exports.createReservation = async (req, res) => {
     try {
         if (!req.session.user) return res.status(401).json({ error: "Not logged in" });
@@ -175,7 +172,6 @@ exports.createReservation = async (req, res) => {
     }
 };
 
-// POST create walk-in reservation (admin ONLY — NOT Manager)
 exports.createWalkInReservation = async (req, res) => {
     try {
         if (!req.session.user || !req.session.user.isAdmin) {
@@ -252,8 +248,6 @@ exports.createWalkInReservation = async (req, res) => {
     }
 };
 
-// PATCH update a reservation (extend or shorten) — owner or ADMIN only
-// (Managers should NOT extend/shorten other people's reservations)
 exports.updateReservation = async (req, res) => {
     try {
         if (!req.session.user) return res.status(401).json({ error: "Not logged in" });
@@ -268,7 +262,6 @@ exports.updateReservation = async (req, res) => {
         const isOwner = reservation.user.toString() === req.session.user._id.toString();
         const isAdmin = req.session.user.isAdmin;
 
-        // Access Control 
         if (!isOwner && !isAdmin) {
             await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to edit Reservation ${id}.`);
             return res.status(403).json({ error: "Forbidden" });
@@ -321,7 +314,6 @@ exports.updateReservation = async (req, res) => {
     }
 };
 
-// DELETE cancel a reservation — owner, admin, OR manager
 exports.cancelReservation = async (req, res) => {
     try {
         if (!req.session.user) return res.status(401).json({ error: "Not logged in" });
@@ -335,7 +327,6 @@ exports.cancelReservation = async (req, res) => {
         const isAdmin = req.session.user.isAdmin;
         const isManager = req.session.user.role === 'Manager';
 
-        // --- 2.4.7 Access Control ---
         if (!isOwner && !isAdmin && !isManager) {
             await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to cancel Reservation ${id}.`);
             return res.status(403).json({ error: "Forbidden" });
@@ -352,10 +343,8 @@ exports.cancelReservation = async (req, res) => {
     }
 };
 
-// PATCH admin/manager edit reservation seat
 exports.adminEditReservation = async (req, res) => {
     try {
-        // Allow Admin OR Manager
         const isAdmin = req.session.user && req.session.user.isAdmin;
         const isManager = req.session.user && req.session.user.role === 'Manager';
         if (!isAdmin && !isManager) {
@@ -410,7 +399,6 @@ exports.adminEditReservation = async (req, res) => {
     }
 };
 
-// PATCH toggle maintenance for a seat — ADMIN ONLY (Manager cannot)
 exports.toggleMaintenance = async (req, res) => {
     try {
         if (!req.session.user || !req.session.user.isAdmin) {
@@ -437,7 +425,6 @@ exports.toggleMaintenance = async (req, res) => {
     }
 };
 
-// GET user's own reservations
 exports.getMyReservations = async (req, res) => {
     try {
         if (!req.session.user) return res.status(401).json({ error: "Not logged in" });

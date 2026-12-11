@@ -1,3 +1,40 @@
+<script>function escapeHTML(v){return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}</script>
+
+<style>
+    .auth-modal {
+        display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%;
+        background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center;
+    }
+    .auth-modal-content {
+        background-color: white; padding: 30px; border-radius: 10px; width: 350px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center;
+    }
+    .auth-modal-content h3 { margin-top: 0; color: #333; }
+    .auth-modal-content input {
+        width: 100%; padding: 10px; margin: 15px 0; border: 1px solid #ccc;
+        border-radius: 5px; box-sizing: border-box;
+    }
+    .auth-modal-actions { display: flex; justify-content: space-between; gap: 10px; }
+    .auth-modal-actions button {
+        flex: 1; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;
+    }
+    .btn-auth-cancel { background-color: #e0e0e0; color: #333; }
+    .btn-auth-submit { background-color: #2d8f45; color: white; }
+</style>
+
+<!-- Password Modal -->
+<div id="passwordModal" class="auth-modal">
+    <div class="auth-modal-content">
+        <h3>Authorization Required</h3>
+        <p style="color:#666; font-size:14px; margin-bottom:10px;">Please enter your password to confirm this action.</p>
+        <input type="password" id="authPasswordInput" placeholder="Enter current password" autocomplete="new-password">
+        <div class="auth-modal-actions">
+            <button class="btn-auth-cancel" onclick="closeAuthModal()">Cancel</button>
+            <button class="btn-auth-submit" onclick="submitAuthModal()">Confirm</button>
+        </div>
+    </div>
+</div>
+
 <div class="header">
     <div class="header-left">
         <a href="/adminMainmenu" class="logo">
@@ -9,6 +46,7 @@
 </div>
 
 <div class="main-container">
+    <!-- (Keep all your existing HTML up to the script tag exactly the same) -->
     <div class="filter-section">
         <div class="filter-row">
             <div class="filter-group">
@@ -40,22 +78,10 @@
         <div class="left-panel">
             <div class="time-date-selector">
                 <h3>WALK-IN STUDENT DETAILS:</h3>
-                <div class="selector-group">
-                    <label>First Name:</label>
-                    <input type="text" id="stdntFN" placeholder="e.g. Juan">
-                </div>
-                <div class="selector-group">
-                    <label>Last Name:</label>
-                    <input type="text" id="stdntLN" placeholder="e.g. Dela Cruz">
-                </div>
-                <div class="selector-group">
-                    <label>ID Number:</label>
-                    <input type="text" id="stdntID" placeholder="e.g. 12012345">
-                </div>
-                <div class="selector-group">
-                    <label>DLSU Email:</label>
-                    <input type="text" id="stdntEmail" placeholder="e.g. name@dlsu.edu.ph">
-                </div>
+                <div class="selector-group"><label>First Name:</label><input type="text" id="stdntFN" placeholder="e.g. Juan"></div>
+                <div class="selector-group"><label>Last Name:</label><input type="text" id="stdntLN" placeholder="e.g. Dela Cruz"></div>
+                <div class="selector-group"><label>ID Number:</label><input type="text" id="stdntID" placeholder="e.g. 12012345"></div>
+                <div class="selector-group"><label>DLSU Email:</label><input type="text" id="stdntEmail" placeholder="e.g. name@dlsu.edu.ph"></div>
                 <h3 style="margin-top:15px;">TIME SLOT:</h3>
                 <div class="selector-group">
                     <label>Start Time:</label>
@@ -110,22 +136,10 @@
                 </div>
             </div>
             <div class="legend">
-                <div class="legend-item">
-                    <div class="legend-icon"><img src="/images/seat-empty-removebg-preview.png" alt="Available"></div>
-                    <span class="legend-text">Available</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-icon"><img src="/images/seat-occupied-removebg-preview.png" alt="Occupied"></div>
-                    <span class="legend-text">Occupied</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-icon"><img src="/images/seat-selected-removebg-preview.png" alt="Selected"></div>
-                    <span class="legend-text">Selected</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-icon"><img src="/images/seat-almost-expire-removebg-preview.png" alt="Almost Expired"></div>
-                    <span class="legend-text">Almost Expired</span>
-                </div>
+                <div class="legend-item"><div class="legend-icon"><img src="/images/seat-empty-removebg-preview.png" alt="Available"></div><span class="legend-text">Available</span></div>
+                <div class="legend-item"><div class="legend-icon"><img src="/images/seat-occupied-removebg-preview.png" alt="Occupied"></div><span class="legend-text">Occupied</span></div>
+                <div class="legend-item"><div class="legend-icon"><img src="/images/seat-selected-removebg-preview.png" alt="Selected"></div><span class="legend-text">Selected</span></div>
+                <div class="legend-item"><div class="legend-icon"><img src="/images/seat-almost-expire-removebg-preview.png" alt="Almost Expired"></div><span class="legend-text">Almost Expired</span></div>
             </div>
         </div>
     </div>
@@ -134,24 +148,9 @@
         <h2 class="chart-title">Seat Reservation Chart - Today's Schedule</h2>
         <div class="chart-container">
             <table id="reservationChart">
-                <thead>
-                    <tr>
-                        <th>Seat</th>
-                        <th>7:00</th><th>7:30</th><th>8:00</th><th>8:30</th>
-                        <th>9:00</th><th>9:30</th><th>10:00</th><th>10:30</th>
-                        <th>11:00</th><th>11:30</th><th>12:00</th><th>12:30</th>
-                        <th>1:00</th><th>1:30</th><th>2:00</th><th>2:30</th>
-                        <th>3:00</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>Seat</th><th>7:00</th><th>7:30</th><th>8:00</th><th>8:30</th><th>9:00</th><th>9:30</th><th>10:00</th><th>10:30</th><th>11:00</th><th>11:30</th><th>12:00</th><th>12:30</th><th>1:00</th><th>1:30</th><th>2:00</th><th>2:30</th><th>3:00</th></tr></thead>
                 <tbody id="chartBody"></tbody>
             </table>
-        </div>
-        <div class="chart-legend">
-            <div class="chart-legend-item"><div class="chart-legend-box" style="background:white;border:1px solid #ddd;"></div><span>Available</span></div>
-            <div class="chart-legend-item"><div class="chart-legend-box" style="background:#5f5f5f;"></div><span>Reserved</span></div>
-            <div class="chart-legend-item"><div class="chart-legend-box" style="background:#00ff00;"></div><span>Your Selection</span></div>
-            <div class="chart-legend-item"><div class="chart-legend-box" style="background:#ffff00;"></div><span>Almost Expired</span></div>
         </div>
     </div>
 </div>
@@ -163,6 +162,7 @@
 .seat-timer{font-size:10px;font-weight:bold;margin-top:2px;color:#333;text-align:center;}
 .maintenance-btn{font-size:11px;border:none;border-radius:4px;margin-top:4px;cursor:pointer;padding:2px 5px;min-width:135px;font-weight:bold;color:white;}
 </style>
+
 <script>
 const LAB_NUMBER=1,TOTAL_SEATS=12;
 const TIME_SLOTS=["07:00","07:30","08:00","08:30","09:00","09:30","10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00"];
@@ -171,19 +171,57 @@ function formatTime(t){const[h,m]=t.split(":");const hr=parseInt(h);return`${hr>
 
 let allReservations=[],maintenanceSeats=[],selectedSeats=new Set();
 
-// Compute minutes remaining for a reservation ending at endTime on date
-function minutesRemaining(date,endTime){
-    const now=new Date();
-    const end=new Date(`${date}T${endTime}:00`);
-    return(end-now)/60000;
+// --- SECURE PASSWORD MODAL LOGIC ---
+let currentActionUrl = null;
+let currentActionOptions = null;
+
+async function privilegedFetch(url, options) {
+    return new Promise((resolve, reject) => {
+        currentActionUrl = url;
+        currentActionOptions = options;
+        document.getElementById('authPasswordInput').value = '';
+        document.getElementById('passwordModal').style.display = 'flex';
+        document.getElementById('authPasswordInput').focus();
+        
+        // Store resolve/reject to use in submitAuthModal
+        window._resolveAuth = resolve;
+        window._rejectAuth = reject;
+    });
 }
 
-// Compute minutes until start
-function minutesUntilStart(date,startTime){
-    const now=new Date();
-    const start=new Date(`${date}T${startTime}:00`);
-    return(start-now)/60000;
+function closeAuthModal() {
+    document.getElementById('passwordModal').style.display = 'none';
+    if (window._rejectAuth) window._rejectAuth(new Response(JSON.stringify({error:"Action cancelled"}), {status:400, headers:{"Content-Type":"application/json"}}));
+    currentActionUrl = null; currentActionOptions = null;
 }
+
+async function submitAuthModal() {
+    const password = document.getElementById('authPasswordInput').value;
+    if (!password) { alert("Password cannot be empty."); return; }
+
+    const btn = document.querySelector('.btn-auth-submit');
+    btn.textContent = "Verifying..."; btn.disabled = true;
+
+    try {
+        const options = currentActionOptions;
+        options.headers = { ...options.headers, "Content-Type": "application/json" };
+        options.body = JSON.stringify({ ...JSON.parse(options.body||"{}"), currentPassword: password });
+
+        const res = await fetch(currentActionUrl, options);
+        document.getElementById('passwordModal').style.display = 'none';
+        btn.textContent = "Confirm"; btn.disabled = false;
+        
+        if (window._resolveAuth) window._resolveAuth(res);
+    } catch (err) {
+        document.getElementById('passwordModal').style.display = 'none';
+        btn.textContent = "Confirm"; btn.disabled = false;
+        if (window._rejectAuth) window._rejectAuth(err);
+    }
+}
+// -----------------------------------
+
+function minutesRemaining(date,endTime){return(new Date(`${date}T${endTime}:00`)-new Date())/60000;}
+function minutesUntilStart(date,startTime){return(new Date(`${date}T${startTime}:00`)-new Date())/60000;}
 
 async function loadData(){
     const date=document.getElementById("reservationDate").value;
@@ -202,7 +240,6 @@ document.addEventListener("DOMContentLoaded",async()=>{
     document.getElementById("reservationDate").min=today;
     document.getElementById("reservationDate").max=new Date(Date.now()+7*86400000).toISOString().split("T")[0];
     await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();
-    // Refresh timers every 30 seconds
     setInterval(async()=>{await loadData();generateSeats();generateChart();updateReservationInfo();updateAvailability();},30000);
 });
 
@@ -214,7 +251,6 @@ function getActiveReservationForSeat(sn){
         if(r.seatNumber!==sn)continue;
         const minsUntilStart=minutesUntilStart(date,r.startTime);
         const minsRemaining=minutesRemaining(date,r.endTime);
-        // Currently active: started but not ended
         if(minsUntilStart<=0&&minsRemaining>0)return{...r,minsRemaining};
     }
     return null;
@@ -242,6 +278,8 @@ function generateSeats(){
                 timerHtml=`<div class="seat-timer" style="color:${isAlmostExpire?"#d32f2f":"#333"};">${mins}m ${secs}s left</div>`;
             }
 
+            
+
             seat.innerHTML=`
                 <div class="seat-icon">
                     <img src="${imgSrc}" id="seat-icon-${sn}">
@@ -255,7 +293,6 @@ function generateSeats(){
         }
         grid.appendChild(column);
     }
-    // Update tooltips after generation
     for(let sn=1;sn<=TOTAL_SEATS;sn++)updateTooltip(sn);
 }
 
@@ -266,13 +303,12 @@ function updateTooltip(sn){
     if(selectedSeats.has(sn)){tip.textContent="Selected";return;}
     const active=getActiveReservationForSeat(sn);
     if(active){
-        tip.innerHTML=`<strong>${active.displayName}</strong><br>${formatTime(active.startTime)} - ${formatTime(active.endTime)}`;
+        tip.innerHTML=`<strong>${escapeHTML(active.displayName)}</strong><br>${formatTime(active.startTime)} - ${formatTime(active.endTime)}`;
         return;
     }
-    // Check any reservation for current time selection
     const st=document.getElementById("startTime").value;
     const res=findReservationForSlot(sn,st);
-    if(res){tip.innerHTML=`<strong>${res.displayName}</strong><br>${formatTime(res.startTime)} - ${formatTime(res.endTime)}`;}
+    if(res){tip.innerHTML=`<strong>${escapeHTML(res.displayName)}</strong><br>${formatTime(res.startTime)} - ${formatTime(res.endTime)}`;}
     else{tip.textContent="";}
 }
 
@@ -287,7 +323,7 @@ function toggleSeat(sn){
 
 async function toggleMaintenance(e,sn){
     e.stopPropagation();
-    const res=await fetch("/api/maintenance/toggle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({labNumber:LAB_NUMBER,seatNumber:sn})});
+    const res=await privilegedFetch("/api/maintenance/toggle",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({labNumber:LAB_NUMBER,seatNumber:sn})});
     const d=await res.json();
     if(d.success){await loadData();generateSeats();generateChart();updateAvailability();}
     else showNotification(d.error,"error");
@@ -305,7 +341,6 @@ function generateChart(){
             const res=findReservationForSlot(s,t);
             if(res){
                 cell.classList.add("slot-reserved");
-                // Check if almost expired for yellow highlight
                 const minsRem=minutesRemaining(date,res.endTime);
                 const minsStart=minutesUntilStart(date,res.startTime);
                 if(minsStart<=0&&minsRem>0&&minsRem<=10)cell.classList.add("slot-almost-expire");
@@ -327,7 +362,7 @@ function updateReservationInfo(){
     if(allReservations.length){
         html+=`<div style="margin-bottom:12px;"><strong style="color:#2d8f45;">All Reservations for this Date:</strong></div>`;
         allReservations.forEach(r=>{
-            html+=`<div class="reservation-item"><div class="reservation-item-header"><span class="reservation-item-seat">${r.seatLabel}</span><div style="display:flex;gap:5px;"><button class="btn-extend" onclick="adminEditSeat('${r._id}')">Edit Seat</button><button class="btn-cancel-single" onclick="adminCancel('${r._id}')">Cancel</button></div></div><div class="reservation-item-details"><strong>${r.displayName}</strong><br>${r.date} | ${formatTime(r.startTime)} - ${formatTime(r.endTime)} (${r.duration*30} min)</div></div>`;
+            html+=`<div class="reservation-item"><div class="reservation-item-header"><span class="reservation-item-seat">${escapeHTML(r.seatLabel)}</span><div style="display:flex;gap:5px;"><button class="btn-extend" onclick="adminEditSeat('${r._id}')">Edit Seat</button><button class="btn-cancel-single" onclick="adminCancel('${r._id}')">Cancel</button></div></div><div class="reservation-item-details"><strong>${escapeHTML(r.displayName)}</strong><br>${escapeHTML(r.date)} | ${formatTime(r.startTime)} - ${formatTime(r.endTime)} (${r.duration*30} min)</div></div>`;
         });
     }
     if(selectedSeats.size){
@@ -342,14 +377,14 @@ function updateReservationInfo(){
 async function adminEditSeat(id){
     const newSeat=prompt("Enter new seat number (1-12):");
     if(!newSeat)return;
-    const res=await fetch(`/api/reservations/${id}/seat`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({newSeatNumber:parseInt(newSeat)})});
+    const res=await privilegedFetch(`/api/reservations/${id}/seat`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({newSeatNumber:parseInt(newSeat)})});
     const d=await res.json();
     if(d.success){showNotification("Seat updated.","success");await onDateChange();}else showNotification(d.error,"error");
 }
 
 async function adminCancel(id){
     if(!confirm("Cancel this reservation? Student will be notified."))return;
-    const res=await fetch(`/api/reservations/${id}`,{method:"DELETE"});
+    const res=await privilegedFetch(`/api/reservations/${id}`,{method:"DELETE", headers:{"Content-Type":"application/json"}});
     const d=await res.json();
     if(d.success){showNotification("Reservation cancelled. Student notified.","info");await onDateChange();}else showNotification(d.error,"error");
 }

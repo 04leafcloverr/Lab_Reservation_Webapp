@@ -1,0 +1,128 @@
+{{#if sessionUser.darkMode}}<script>document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('dark-mode'));</script>{{/if}}
+
+<style>
+    /* Forces the logo to be big just like the main menu */
+    .admin-logo img {
+        width: 320px !important;
+        height: auto !important;
+        max-height: 120px !important;
+        object-fit: contain;
+    }
+    
+    /* User Table Styling */
+    .user-table-container { 
+        background: white; 
+        border-radius: 15px; 
+        padding: 30px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05); 
+        width: 100%; 
+        overflow-x: auto; 
+    }
+    table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        text-align: left; 
+    }
+    th { 
+        background-color: #f9f9f9; 
+        color: #333; 
+        padding: 15px; 
+        font-weight: bold; 
+        border-bottom: 2px solid #eaeaea; 
+    }
+    td { 
+        padding: 15px; 
+        border-bottom: 1px solid #eaeaea; 
+        color: #555; 
+    }
+    tr:hover { 
+        background-color: #fcfcfc; 
+    }
+    .role-badge { 
+        padding: 5px 10px; 
+        border-radius: 20px; 
+        font-size: 12px; 
+        font-weight: bold; 
+        background: #e0e0e0; 
+        color: #333; 
+    }
+    .role-badge.admin { 
+        background: #ffe6e6; 
+        color: #d32f2f; 
+    }
+    .role-badge.manager { 
+        background: #e3f2fd; 
+        color: #1565c0; 
+    }
+</style>
+
+<div class="header">
+    <div class="header-left">
+        <a href="/adminMainmenu" class="logo">
+            <div class="logo-image admin-logo">
+                <img src="/images/logo.png" alt="QuickLab Logo">
+            </div>
+        </a>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px;">
+        <a href="/adminMainmenu" style="color:white;text-decoration:none;font-weight:bold;background:rgba(255,255,255,0.2);padding:10px 20px;border-radius:8px;transition:0.2s;">&larr; Back to Menu</a>
+        <a href="/adminProfile" class="profile-link" title="Profile">
+            <div class="profile-icon">{{sessionUser.initials}}</div>
+        </a>
+        <a href="/logout" style="color:white;text-decoration:none;font-weight:bold;margin-left:10px;">Log Out</a>
+    </div>
+</div>
+
+<!-- Main Container (Same white box style as your menu) -->
+<div class="main-container" style="display:block; max-width: 1400px; margin: 10px auto 40px auto; padding: 40px; min-height: calc(100vh - 150px);">
+    
+    <h2 style="color:#333; margin-bottom:20px;">Manage Users</h2>
+    
+    <div class="user-table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID Number</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>College</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each users}}
+                <tr>
+                    <td><strong>{{this.idNumber}}</strong></td>
+                    <td>{{this.firstName}} {{this.lastName}}</td>
+                    <td>{{this.email}}</td>
+                    <td>{{this.college}}</td>
+                    <td>
+                        {{#if this.isAdmin}}
+                            <span class="role-badge admin">Admin</span>
+                        {{else if (eq this.role 'Manager')}}
+                            <span class="role-badge manager">Manager</span>
+                        {{else}}
+                            <span class="role-badge">Student</span>
+                        {{/if}}
+                    </td>
+                    <td>
+                        {{#if this.account_locked_until}}
+                            <span style="color: #d32f2f; font-weight: bold;">Locked</span>
+                        {{else}}
+                            <span style="color: #2d8f45; font-weight: bold;">Active</span>
+                        {{/if}}
+                    </td>
+                </tr>
+                {{else}}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 30px; color: #999;">No users found.</td>
+                </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<link rel="stylesheet" href="/css/adminMainmenu.css">
+<link rel="stylesheet" href="/css/darkmode.css">
