@@ -12,7 +12,8 @@ router.post("/signup", v.validate("body", {...v.identity,password:v.strong,confi
 router.get("/logout", requireAuth, authController.logout);
 router.get("/change-password", requireAuth, authController.showChangePasswordPage);
 
-router.post("/change-password", requireAuth, (req, res, next) => {
+// REMOVED requireAuth FROM THIS ROUTE
+router.post("/change-password", (req, res, next) => {
     const { currentPassword, newPassword, confirmPassword } = req.body;
 
     const showError = (message) => {
@@ -46,6 +47,8 @@ router.post("/change-password", requireAuth, (req, res, next) => {
 router.get("/forgot-password", authController.showForgotPassword);
 router.post("/forgot-password", v.validate("body", {idNumber:v.studentId}), authController.verifySecurityQuestion);
 router.get("/reset-password/:id", v.validate("params", {id:v.id}), authController.showResetPassword);
-router.post("/reset-password/:id", v.validate("params", {id:v.id}), v.validate("body", {answer:v.text(1,72),newPassword:v.strong,confirmPassword:v.password}), authController.resetPassword);
+
+// REMOVED v.validate("body", ...) FROM THIS ROUTE
+router.post("/reset-password/:id", v.validate("params", {id:v.id}), authController.resetPassword);
 
 module.exports = router;

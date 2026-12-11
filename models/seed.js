@@ -30,7 +30,7 @@ async function seed() {
         await Reservation.deleteMany({});
         console.log("Cleared existing data.");
 
-        const hashedPw  = await bcrypt.hash("password123", 10);
+        const hashedPw  = await bcrypt.hash("Password123", 10);
         const managerPw = await bcrypt.hash("manager123", 10);
         const adminPw   = await bcrypt.hash("admin123", 10);
         const hashedAnswer = await bcrypt.hash("whitey", 10);

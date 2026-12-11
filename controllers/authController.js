@@ -214,6 +214,8 @@ exports.changePassword = async (req, res) => {
             });
         }
 
+
+
         // 3. Complexity Check
         const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
         if (!passwordRegex.test(newPassword)) {
@@ -252,7 +254,7 @@ exports.changePassword = async (req, res) => {
                     return res.render("auth/QuickLab_ChangePassword", {
                         sessionUser: req.session.user,
                         error: "You cannot reuse a password you've used in the past. Please choose a new one."
-                    });
+                    });     
                 }
             }
         }
@@ -270,8 +272,8 @@ exports.changePassword = async (req, res) => {
 
         await logActivity(req, "AUTH", "SUCCESS", "User successfully changed their password.");
 
-        // Your behavior: go back to profile; destroy session so passwordVersion is reissued on next login
-        req.session.destroy(() => res.redirect("/profile"));
+        // Redirect to login after destroying session
+        req.session.destroy(() => res.redirect("/login"));
 
     } catch (err) {
         console.error(err);
@@ -310,7 +312,10 @@ exports.showResetPassword = async (req, res) => {
             req.session.resetFlow?.id !== req.params.id ||
             req.session.resetFlow.expires < Date.now() ||
             req.session.resetFlow.attempts >= 5
-        ) return res.status(403).send("Restart password recovery");
+        ) {
+            // CHANGED: Redirect back to forgot password instead of sending raw text
+            return res.render("auth/QuickLab_ForgotPassword", { error: "Session expired or too many attempts. Please try again." });
+        }
 
         const user = await User.findById(req.params.id);
         if (!user) return res.redirect("/forgot-password");
@@ -333,7 +338,10 @@ exports.resetPassword = async (req, res) => {
             req.session.resetFlow?.id !== req.params.id ||
             req.session.resetFlow.expires < Date.now() ||
             req.session.resetFlow.attempts >= 5
-        ) return res.status(403).send("Restart password recovery");
+        ) {
+            // CHANGED: Redirect back to forgot password instead of sending raw text
+            return res.render("auth/QuickLab_ForgotPassword", { error: "Too many incorrect attempts. Please try again." });
+        }
 
         const user = await User.findById(req.params.id);
         if (!user) return res.redirect("/forgot-password");

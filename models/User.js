@@ -23,7 +23,7 @@ const userSchema = new mongoose.Schema({
   failed_login_attempts: { type: Number, default: 0 },
   account_locked_until: { type: Date, default: null }, // Fixed: Changed 'DateTime' to 'Date'
   last_login: { type: Date, default: null },           // Fixed: Added type
-  password_changed_at: { type: Date, default: Date.now }, // Fixed: Added type
+  password_changed_at: { type: Date, default: null }, // Fixed: Added type
 
   passwordHistory: { type: [String], default: [] },
   
