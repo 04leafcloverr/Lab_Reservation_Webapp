@@ -106,10 +106,20 @@ exports.createReservation = async (req, res) => {
 
         const startIdx = TIME_SLOTS.indexOf(startTime);
         const dur = parseInt(duration);
-        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length || date < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"})) return res.status(400).json({error:"Invalid booking window"});
+        
+        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length || date < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"})) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Invalid booking window (Start: ${startTime}, Dur: ${dur}).`);
+            return res.status(400).json({error:"Invalid booking window"});
+        }
+        
         const todayManila = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"});
         const maxDate = new Date(Date.parse(todayManila + "T00:00:00Z") + 7*86400000).toISOString().slice(0,10);
-        if (date > maxDate || new Date(`${date}T${startTime}:00+08:00`) <= new Date()) return res.status(400).json({error:"Booking must start in the future within seven days"});
+        
+        if (date > maxDate || new Date(`${date}T${startTime}:00+08:00`) <= new Date()) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Booking failed: Date out of 7-day window or in the past.`);
+            return res.status(400).json({error:"Booking must start in the future within seven days"});
+        }
+        
         const occupiedSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
         const conflict = await Reservation.findOne({
@@ -174,16 +184,16 @@ exports.createReservation = async (req, res) => {
 
 exports.createWalkInReservation = async (req, res) => {
     try {
-        if (!req.session.user || !req.session.user.isAdmin) {
-            await logActivity(req, "ACCESS", "FAILURE", "Unauthorized attempt to create walk-in reservation.");
-            return res.status(403).json({ error: "Unauthorized" });
-        }
-
+        // Note: Route already uses requireAdmin, so no inline check needed here!
+        
         const { labNumber, seatNumber, date, startTime, duration,
                 walkInFirstName, walkInLastName, walkInStudentId, walkInStudentEmail } = req.body;
 
         const lab = await Lab.findOne({ labNumber: parseInt(labNumber) });
-        if (!lab) return res.status(404).json({ error: "Lab not found" });
+        if (!lab) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Walk-in failed: Lab ${labNumber} does not exist.`);
+            return res.status(404).json({ error: "Lab not found" });
+        }
 
         const seat = lab.seats.find(s => s.seatNumber === parseInt(seatNumber));
         if (!seat || seat.isUnderMaintenance) {
@@ -193,10 +203,20 @@ exports.createWalkInReservation = async (req, res) => {
 
         const dur = parseInt(duration);
         const startIdx = TIME_SLOTS.indexOf(startTime);
-        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length || date < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"})) return res.status(400).json({error:"Invalid booking window"});
+        
+        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length || date < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"})) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Walk-in failed: Invalid booking window.`);
+            return res.status(400).json({error:"Invalid booking window"});
+        }
+        
         const todayManila = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Manila"});
         const maxDate = new Date(Date.parse(todayManila + "T00:00:00Z") + 7*86400000).toISOString().slice(0,10);
-        if (date > maxDate || new Date(`${date}T${startTime}:00+08:00`) <= new Date()) return res.status(400).json({error:"Booking must start in the future within seven days"});
+        
+        if (date > maxDate || new Date(`${date}T${startTime}:00+08:00`) <= new Date()) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Walk-in failed: Date out of 7-day window or in the past.`);
+            return res.status(400).json({error:"Booking must start in the future within seven days"});
+        }
+        
         const occupiedSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
         const allForSeat = await Reservation.find({
@@ -284,7 +304,10 @@ exports.updateReservation = async (req, res) => {
         }
 
         const startIdx = TIME_SLOTS.indexOf(reservation.startTime);
-        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length) return res.status(400).json({error:"Invalid booking window"});
+        if (startIdx < 0 || startIdx + dur > TIME_SLOTS.length) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Update failed: Invalid booking window.`);
+            return res.status(400).json({error:"Invalid booking window"});
+        }
         const newSlots = TIME_SLOTS.slice(startIdx, startIdx + dur);
 
         const allForSeat = await Reservation.find({
@@ -347,11 +370,7 @@ exports.adminEditReservation = async (req, res) => {
     try {
         const isAdmin = req.session.user && req.session.user.isAdmin;
         const isManager = req.session.user && req.session.user.role === 'Manager';
-        if (!isAdmin && !isManager) {
-            await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to edit seat for Reservation ${req.params.id}.`);
-            return res.status(403).json({ error: "Unauthorized" });
-        }
-
+        
         const { id } = req.params;
         const { newSeatNumber } = req.body;
         const reservation = await Reservation.findById(id).populate("lab");
@@ -401,17 +420,18 @@ exports.adminEditReservation = async (req, res) => {
 
 exports.toggleMaintenance = async (req, res) => {
     try {
-        if (!req.session.user || !req.session.user.isAdmin) {
-            await logActivity(req, "ACCESS", "FAILURE", `Unauthorized attempt to toggle maintenance.`);
-            return res.status(403).json({ error: "Unauthorized" });
-        }
-
         const { labNumber, seatNumber } = req.body;
         const lab = await Lab.findOne({ labNumber: parseInt(labNumber) });
-        if (!lab) return res.status(404).json({ error: "Lab not found" });
+        if (!lab) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Maintenance toggle failed: Lab not found.`);
+            return res.status(404).json({ error: "Lab not found" });
+        }
 
         const seat = lab.seats.find(s => s.seatNumber === parseInt(seatNumber));
-        if (!seat) return res.status(404).json({ error: "Seat not found" });
+        if (!seat) {
+            await logActivity(req, "VALIDATION", "FAILURE", `Maintenance toggle failed: Seat not found.`);
+            return res.status(404).json({ error: "Seat not found" });
+        }
 
         seat.isUnderMaintenance = !seat.isUnderMaintenance;
         await lab.save();

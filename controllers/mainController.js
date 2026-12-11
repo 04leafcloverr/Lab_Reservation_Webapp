@@ -1,7 +1,7 @@
 const Reservation = require("../models/Reservation");
+const User = require("../models/User"); // Moved this to the top for cleaner code
 
 exports.showMainMenu = async (req, res) => {
-    if (!req.session.user) return res.redirect("/login");
     res.render("main/QuickLab_MainMenu", { 
         user: req.session.user,
         lastLogin: req.session.flash?.lastLogin
@@ -10,30 +10,30 @@ exports.showMainMenu = async (req, res) => {
 };
 
 exports.showAdminMainMenu = async (req, res) => {
-    if (!req.session.user || !req.session.user.isAdmin) return res.redirect("/login");
-    res.render("main/QuickLab_AdminMainMenu", { user: req.session.user });
+    const lastLogin = req.session.flash?.lastLogin;
+    
+    res.render("main/QuickLab_AdminMainMenu", { 
+        user: req.session.user,
+        sessionUser: req.session.user,
+        lastLogin: lastLogin 
+    });
+    
+    if (req.session.flash) delete req.session.flash;
 };
 
 exports.showManagerMainMenu = async (req, res) => {
-    if (!req.session.user) return res.redirect("/login");
-    const role = (req.session.user.role || "").toLowerCase();
-    const isManager = role === "manager" || req.session.user.isAdmin;
-    if (!isManager) return res.redirect("/login");
-
     const lastLogin = req.session.flash?.lastLogin;
+    
     res.render("main/QuickLab_ManagerMainMenu", { 
         sessionUser: req.session.user, 
         user: req.session.user,
         lastLogin
     });
+    
     if (req.session.flash) delete req.session.flash;
 };
 
 exports.showManagerReservations = async (req, res) => {
-    const role = (req.session.user?.role || "").toLowerCase();
-    const isManager = role === "manager" || req.session.user?.isAdmin;
-    if (!req.session.user || !isManager) return res.redirect("/login");
-
     const searchQuery = req.query.search || "";
     let query = { status: "confirmed" };
 
@@ -54,12 +54,6 @@ exports.showManagerReservations = async (req, res) => {
 };
 
 exports.showManageStudents = async (req, res) => {
-    if (!req.session.user) return res.redirect("/login");
-    const role = (req.session.user.role || "").toLowerCase();
-    const isManager = role === "manager" || req.session.user.isAdmin;
-    if (!isManager) return res.redirect("/login");
-
-    const User = require("../models/User");
     const students = await User.find({ role: "Student", isAdmin: false })
         .sort({ lastName: 1, firstName: 1 });
 

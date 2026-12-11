@@ -91,7 +91,7 @@ exports.login = async (req, res) => {
         req.session.flash = {
             lastLogin: previousLogin
                 ? `Last login: ${previousLogin.toLocaleString()}`
-                : "Welcome! This is your first login."
+                : `Last login: ${new Date().toLocaleString()}` // <--- Changed this line
         };
 
         if (user.isAdmin || user.role === 'Admin') {
@@ -213,8 +213,6 @@ exports.changePassword = async (req, res) => {
                 error: "New passwords do not match."
             });
         }
-
-
 
         // 3. Complexity Check
         const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
