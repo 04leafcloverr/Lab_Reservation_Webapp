@@ -51,7 +51,8 @@ async function seed() {
                 password: hashedPw, firstName: "Maria", middleName: "",
                 lastName: "Santos", college: "College of Science",
                 course: "Bachelor of Science in Biology", courseCode: "BS-BIO",
-                description: "Biology major interested in bioinformatics.", isAdmin: false
+                description: "Biology major interested in bioinformatics.", isAdmin: false,
+                resetAnswer: hashedAnswer, resetQuestion: "What is the name of your first pet?"
             },
             {
                 idNumber: "12012347", email: "pedro.reyes@dlsu.edu.ph",
